@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { AuthUser } from "../../../App";
-import { ACCESS_TOKEN_KEY, API_BASE_URL } from "../constants";
+import { apiRequest } from "../../../api/client";
 import type { ApiProject, ApiSpace, ApiSpaceMember, ApiTask, Project, Space, SpaceMember, Task } from "../types";
 import { mapProject, mapSpace, mapSpaceMember, mapTask } from "../utils";
 
@@ -18,6 +18,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
     const [membersError, setMembersError] = useState<string | null>(null);
 
     useEffect(() => {
+        const controller = new AbortController();
         const loadSpaces = async () => {
             if (!user) {
                 setSpaces([]);
@@ -33,13 +34,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
             setLoading(true);
             setLoadError(null);
             try {
-                const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
-                const response = await fetch(`${API_BASE_URL}/spaces`, {
-                    headers: { Authorization: `Bearer ${token ?? ""}` },
-                });
-                if (!response.ok) throw new Error("스페이스를 불러오지 못했습니다.");
-
-                const data = ((await response.json()) as ApiSpace[]).map(mapSpace);
+                const data = (await apiRequest<ApiSpace[]>("/spaces", { signal: controller.signal })).map(mapSpace);
                 setSpaces(data);
                 setActiveSpaceId((current) => current ?? data[0]?.id ?? null);
                 if (data.length === 0) {
@@ -48,6 +43,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
                     setLoading(false);
                 }
             } catch (error) {
+                if (controller.signal.aborted) return;
                 console.error(error);
                 setLoadError("백엔드에 연결할 수 없습니다. 서버가 실행 중인지 확인해주세요.");
                 setLoading(false);
@@ -55,6 +51,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
         };
 
         void loadSpaces();
+        return () => controller.abort();
     }, [user]);
 
     useEffect(() => {
@@ -64,17 +61,15 @@ export default function useWorkspaceData(user: AuthUser | null) {
         }
 
         setSpaceMembers([]);
-        const authorization = `Bearer ${window.localStorage.getItem(ACCESS_TOKEN_KEY) ?? ""}`;
+        const controller = new AbortController();
 
         const loadMembers = async () => {
             setMembersError(null);
             try {
-                const response = await fetch(`${API_BASE_URL}/spaces/${activeSpaceId}/members`, {
-                    headers: { Authorization: authorization },
-                });
-                if (!response.ok) throw new Error("멤버 목록을 불러오지 못했습니다.");
-                setSpaceMembers(((await response.json()) as ApiSpaceMember[]).map(mapSpaceMember));
+                const members = await apiRequest<ApiSpaceMember[]>(`/spaces/${activeSpaceId}/members`, { signal: controller.signal });
+                setSpaceMembers(members.map(mapSpaceMember));
             } catch (error) {
+                if (controller.signal.aborted) return;
                 console.error(error);
                 setSpaceMembers([]);
                 setMembersError("멤버 목록을 불러올 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요.");
@@ -85,18 +80,17 @@ export default function useWorkspaceData(user: AuthUser | null) {
             setLoading(true);
             setLoadError(null);
             try {
-                const [projectsResponse, tasksResponse] = await Promise.all([
-                    fetch(`${API_BASE_URL}/projects?space_id=${activeSpaceId}`, { headers: { Authorization: authorization } }),
-                    fetch(`${API_BASE_URL}/tasks?space_id=${activeSpaceId}`, { headers: { Authorization: authorization } }),
+                const [projects, tasks] = await Promise.all([
+                    apiRequest<ApiProject[]>(`/projects?space_id=${activeSpaceId}`, { signal: controller.signal }),
+                    apiRequest<ApiTask[]>(`/tasks?space_id=${activeSpaceId}`, { signal: controller.signal }),
                 ]);
-                if (!projectsResponse.ok || !tasksResponse.ok) throw new Error("보드 데이터를 불러오지 못했습니다.");
-
-                const projectData = ((await projectsResponse.json()) as ApiProject[]).map(mapProject);
-                const taskData = ((await tasksResponse.json()) as ApiTask[]).map(mapTask);
+                const projectData = projects.map(mapProject);
+                const taskData = tasks.map(mapTask);
                 setProjects(projectData);
                 setTasks(taskData);
                 setActiveProjectId((current) => current !== null && projectData.some((project) => project.id === current) ? current : projectData[0]?.id ?? null);
             } catch (error) {
+                if (controller.signal.aborted) return;
                 console.error(error);
                 setLoadError("백엔드에 연결할 수 없습니다. 서버가 실행 중인지 확인해주세요.");
             } finally {
@@ -106,6 +100,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
 
         void loadMembers();
         void loadBoard();
+        return () => controller.abort();
     }, [activeSpaceId]);
 
     return {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Dispatch, DragEvent, FormEvent, SetStateAction } from "react";
 
 import type { AuthUser } from "../../../App";
-import { ACCESS_TOKEN_KEY, API_BASE_URL } from "../constants";
+import { apiRequest } from "../../../api/client";
 import type { ApiTask, Project, Task, TaskForm, TaskStatus } from "../types";
 import { emptyTaskForm, formFromTask, mapTask } from "../utils";
 
@@ -32,10 +32,6 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
     const [dropTargetStatus, setDropTargetStatus] = useState<TaskStatus | null>(null);
     const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
 
-    const authHeaders = () => ({
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${window.localStorage.getItem(ACCESS_TOKEN_KEY) ?? ""}`,
-    });
     const resolveAssigneeId = (assignee: string) => {
         if (!user) return null;
         const normalized = assignee.trim().toLowerCase();
@@ -77,15 +73,14 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         setIsCreating(true);
         setCreateError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/tasks`, {
-                method: "POST", headers: authHeaders(), body: JSON.stringify({
+            const response = await apiRequest<ApiTask>("/tasks", {
+                method: "POST", body: JSON.stringify({
                     title: form.title.trim(), project_id: activeProject.id, status: form.status,
                     assignee: form.assignee.trim() || null, assignee_id: resolveAssigneeId(form.assignee),
                     due: form.due.trim() || null, description: form.description.trim() || null,
                 }),
             });
-            if (!response.ok) throw new Error("작업 생성에 실패했습니다.");
-            const created = mapTask((await response.json()) as ApiTask);
+            const created = mapTask(response);
             setTasks((current) => [...current, created]);
             setIsCreateOpen(false);
             setForm(emptyTaskForm("Todo"));
@@ -102,15 +97,14 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         setIsUpdating(true);
         setEditError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/tasks/${editingTask.id}`, {
-                method: "PATCH", headers: authHeaders(), body: JSON.stringify({
+            const response = await apiRequest<ApiTask>(`/tasks/${editingTask.id}`, {
+                method: "PATCH", body: JSON.stringify({
                     title: editForm.title.trim(), project_id: editingTask.projectId, status: editForm.status,
                     assignee: editForm.assignee.trim() || null, assignee_id: resolveAssigneeId(editForm.assignee),
                     due: editForm.due.trim() || null, description: editForm.description.trim() || null,
                 }),
             });
-            if (!response.ok) throw new Error("작업 수정에 실패했습니다.");
-            const updated = mapTask((await response.json()) as ApiTask);
+            const updated = mapTask(response);
             setTasks((current) => current.map((task) => task.id === updated.id ? updated : task));
             setEditingTask(null);
         } catch (error) {
@@ -145,14 +139,13 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         setStatusChangeError(null);
         setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
         try {
-            const response = await fetch(`${API_BASE_URL}/tasks/${task.id}`, {
-                method: "PATCH", headers: authHeaders(), body: JSON.stringify({
+            const response = await apiRequest<ApiTask>(`/tasks/${task.id}`, {
+                method: "PATCH", body: JSON.stringify({
                     title: task.title, project_id: task.projectId, status: nextStatus, assignee: task.assignee,
                     assignee_id: task.assigneeId, due: task.due, description: task.description,
                 }),
             });
-            if (!response.ok) throw new Error("작업 상태 변경에 실패했습니다.");
-            const updated = mapTask((await response.json()) as ApiTask);
+            const updated = mapTask(response);
             setTasks((current) => current.map((item) => item.id === updated.id ? updated : item));
         } catch (error) {
             console.error(error);
@@ -166,8 +159,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         setDeletingTaskId(deleteConfirmTask.id);
         setDeleteError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/tasks/${deleteConfirmTask.id}`, { method: "DELETE", headers: authHeaders() });
-            if (!response.ok) throw new Error("작업 삭제에 실패했습니다.");
+            await apiRequest(`/tasks/${deleteConfirmTask.id}`, { method: "DELETE" });
             setTasks((current) => current.filter((item) => item.id !== deleteConfirmTask.id));
             setSelectedTaskId((current) => current === deleteConfirmTask.id ? null : current);
             setDeleteConfirmTask(null);

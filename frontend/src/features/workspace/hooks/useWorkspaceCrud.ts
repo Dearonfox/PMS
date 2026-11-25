@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
-import { ACCESS_TOKEN_KEY, API_BASE_URL } from "../constants";
+import { ApiError, apiRequest } from "../../../api/client";
 import type { ApiProject, ApiSpace, ApiSpaceMember, MemberForm, Project, ProjectForm, Space, SpaceForm, SpaceMember, SpaceMemberRole, Task, ViewMode } from "../types";
 import { emptyMemberForm, emptyProjectForm, emptySpaceForm, formFromProject, formFromSpace, mapProject, mapSpace, mapSpaceMember } from "../utils";
 
@@ -46,7 +46,6 @@ export default function useWorkspaceCrud(params: Params) {
     const [updatingMemberId, setUpdatingMemberId] = useState<number | null>(null);
     const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
 
-    const authHeaders = () => ({ "Content-Type": "application/json", Authorization: `Bearer ${window.localStorage.getItem(ACCESS_TOKEN_KEY) ?? ""}` });
     const openCreateProjectModal = () => { setEditingProject(null); setProjectForm(emptyProjectForm()); setProjectError(null); setIsProjectModalOpen(true); };
     const openEditProjectModal = (project: Project) => { setEditingProject(project); setProjectForm(formFromProject(project)); setProjectError(null); setIsProjectModalOpen(true); };
     const closeProjectModal = () => { if (!isSavingProject) { setIsProjectModalOpen(false); setEditingProject(null); setProjectError(null); } };
@@ -57,9 +56,8 @@ export default function useWorkspaceCrud(params: Params) {
     const loadSpaceMembers = async (spaceId: number) => {
         setMembersLoading(true); setMembersError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/spaces/${spaceId}/members`, { headers: { Authorization: `Bearer ${window.localStorage.getItem(ACCESS_TOKEN_KEY) ?? ""}` } });
-            if (!response.ok) throw new Error("멤버 목록을 불러오지 못했습니다.");
-            setSpaceMembers(((await response.json()) as ApiSpaceMember[]).map(mapSpaceMember));
+            const members = await apiRequest<ApiSpaceMember[]>(`/spaces/${spaceId}/members`);
+            setSpaceMembers(members.map(mapSpaceMember));
         } catch (error) { console.error(error); setMembersError("멤버 목록을 불러올 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setMembersLoading(false); }
     };
@@ -77,15 +75,13 @@ export default function useWorkspaceCrud(params: Params) {
         if (!projectForm.name.trim()) return setProjectError("프로젝트 이름을 입력해주세요.");
         setIsSavingProject(true); setProjectError(null);
         try {
-            const response = await fetch(editingProject ? `${API_BASE_URL}/projects/${editingProject.id}` : `${API_BASE_URL}/projects`, {
-                method: editingProject ? "PATCH" : "POST", headers: authHeaders(), body: JSON.stringify({ space_id: activeSpace?.id ?? null, name: projectForm.name.trim(), emoji: projectForm.emoji.trim() || null, description: projectForm.description.trim() || null }),
+            const response = await apiRequest<ApiProject>(editingProject ? `/projects/${editingProject.id}` : "/projects", {
+                method: editingProject ? "PATCH" : "POST", body: JSON.stringify({ space_id: activeSpace?.id ?? null, name: projectForm.name.trim(), emoji: projectForm.emoji.trim() || null, description: projectForm.description.trim() || null }),
             });
-            if (response.status === 409) return setProjectError("같은 이름의 프로젝트가 이미 있습니다.");
-            if (!response.ok) throw new Error("프로젝트 저장에 실패했습니다.");
-            const saved = mapProject((await response.json()) as ApiProject);
+            const saved = mapProject(response);
             setProjects((current) => editingProject ? current.map((project) => project.id === saved.id ? saved : project) : [...current, saved]);
             setActiveProjectId(saved.id); setViewMode("home"); setIsProjectModalOpen(false); setEditingProject(null); setProjectForm(emptyProjectForm());
-        } catch (error) { console.error(error); setProjectError("프로젝트를 저장할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요."); }
+        } catch (error) { console.error(error); setProjectError(error instanceof ApiError && error.status === 409 ? "같은 이름의 프로젝트가 이미 있습니다." : "프로젝트를 저장할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요."); }
         finally { setIsSavingProject(false); }
     };
 
@@ -94,15 +90,13 @@ export default function useWorkspaceCrud(params: Params) {
         if (!spaceForm.name.trim()) return setSpaceError("스페이스 이름을 입력해주세요.");
         setIsSavingSpace(true); setSpaceError(null);
         try {
-            const response = await fetch(editingSpace ? `${API_BASE_URL}/spaces/${editingSpace.id}` : `${API_BASE_URL}/spaces`, {
-                method: editingSpace ? "PATCH" : "POST", headers: authHeaders(), body: JSON.stringify({ name: spaceForm.name.trim(), description: spaceForm.description.trim() || null }),
+            const response = await apiRequest<ApiSpace>(editingSpace ? `/spaces/${editingSpace.id}` : "/spaces", {
+                method: editingSpace ? "PATCH" : "POST", body: JSON.stringify({ name: spaceForm.name.trim(), description: spaceForm.description.trim() || null }),
             });
-            if (response.status === 409) return setSpaceError("같은 이름의 스페이스가 이미 있습니다.");
-            if (!response.ok) throw new Error("스페이스 저장에 실패했습니다.");
-            const saved = mapSpace((await response.json()) as ApiSpace);
+            const saved = mapSpace(response);
             setSpaces((current) => editingSpace ? current.map((space) => space.id === saved.id ? saved : space) : [...current, saved]);
             setActiveSpaceId(saved.id); setActiveProjectId(null); setIsSpaceModalOpen(false); setEditingSpace(null); setSpaceForm(emptySpaceForm());
-        } catch (error) { console.error(error); setSpaceError("스페이스를 저장할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
+        } catch (error) { console.error(error); setSpaceError(error instanceof ApiError && error.status === 409 ? "같은 이름의 스페이스가 이미 있습니다." : "스페이스를 저장할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setIsSavingSpace(false); }
     };
 
@@ -112,22 +106,18 @@ export default function useWorkspaceCrud(params: Params) {
         if (!memberForm.email.trim()) return setMembersError("추가할 사용자 이메일을 입력해주세요.");
         setIsAddingMember(true); setMembersError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/spaces/${activeSpace.id}/members`, { method: "POST", headers: authHeaders(), body: JSON.stringify({ email: memberForm.email.trim(), role: memberForm.role }) });
-            if (response.status === 404) return setMembersError("해당 이메일로 가입된 사용자를 찾을 수 없습니다.");
-            if (response.status === 409) return setMembersError("이미 이 스페이스에 추가된 사용자입니다.");
-            if (!response.ok) throw new Error("멤버 추가에 실패했습니다.");
-            const added = mapSpaceMember((await response.json()) as ApiSpaceMember);
+            const response = await apiRequest<ApiSpaceMember>(`/spaces/${activeSpace.id}/members`, { method: "POST", body: JSON.stringify({ email: memberForm.email.trim(), role: memberForm.role }) });
+            const added = mapSpaceMember(response);
             setSpaceMembers((current) => [...current, added]); setMemberForm(emptyMemberForm());
-        } catch (error) { console.error(error); setMembersError("멤버를 추가할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
+        } catch (error) { console.error(error); setMembersError(error instanceof ApiError && error.status === 404 ? "해당 이메일로 가입된 사용자를 찾을 수 없습니다." : error instanceof ApiError && error.status === 409 ? "이미 이 스페이스에 추가된 사용자입니다." : "멤버를 추가할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setIsAddingMember(false); }
     };
     const handleUpdateSpaceMemberRole = async (member: SpaceMember, role: SpaceMemberRole) => {
         if (!activeSpace || member.role === role) return;
         setUpdatingMemberId(member.userId); setMembersError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/spaces/${activeSpace.id}/members/${member.userId}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify({ role }) });
-            if (!response.ok) throw new Error("멤버 역할 변경에 실패했습니다.");
-            const updated = mapSpaceMember((await response.json()) as ApiSpaceMember);
+            const response = await apiRequest<ApiSpaceMember>(`/spaces/${activeSpace.id}/members/${member.userId}`, { method: "PATCH", body: JSON.stringify({ role }) });
+            const updated = mapSpaceMember(response);
             setSpaceMembers((current) => current.map((item) => item.userId === updated.userId ? updated : item));
         } catch (error) { console.error(error); setMembersError("멤버 역할을 변경할 수 없습니다. 다시 시도해주세요."); }
         finally { setUpdatingMemberId(null); }
@@ -136,8 +126,7 @@ export default function useWorkspaceCrud(params: Params) {
         if (!activeSpace) return;
         setRemovingMemberId(member.userId); setMembersError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/spaces/${activeSpace.id}/members/${member.userId}`, { method: "DELETE", headers: authHeaders() });
-            if (!response.ok) throw new Error("멤버 제거에 실패했습니다.");
+            await apiRequest(`/spaces/${activeSpace.id}/members/${member.userId}`, { method: "DELETE" });
             setSpaceMembers((current) => current.filter((item) => item.userId !== member.userId));
         } catch (error) { console.error(error); setMembersError("멤버를 제거할 수 없습니다. 다시 시도해주세요."); }
         finally { setRemovingMemberId(null); }
@@ -149,8 +138,7 @@ export default function useWorkspaceCrud(params: Params) {
         if (!deleteConfirmProject) return;
         setDeletingProjectId(deleteConfirmProject.id); setProjectDeleteError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/projects/${deleteConfirmProject.id}`, { method: "DELETE", headers: authHeaders() });
-            if (!response.ok) throw new Error("프로젝트 삭제에 실패했습니다.");
+            await apiRequest(`/projects/${deleteConfirmProject.id}`, { method: "DELETE" });
             if (selectedTask?.projectId === deleteConfirmProject.id) setSelectedTaskId(null);
             setProjects((current) => {
                 const next = current.filter((project) => project.id !== deleteConfirmProject.id);
@@ -166,8 +154,7 @@ export default function useWorkspaceCrud(params: Params) {
         if (!deleteConfirmSpace) return;
         setDeletingSpaceId(deleteConfirmSpace.id); setSpaceDeleteError(null);
         try {
-            const response = await fetch(`${API_BASE_URL}/spaces/${deleteConfirmSpace.id}`, { method: "DELETE", headers: authHeaders() });
-            if (!response.ok) throw new Error("스페이스 삭제에 실패했습니다.");
+            await apiRequest(`/spaces/${deleteConfirmSpace.id}`, { method: "DELETE" });
             setSpaces((current) => {
                 const next = current.filter((space) => space.id !== deleteConfirmSpace.id);
                 setActiveSpaceId((id) => id !== deleteConfirmSpace.id ? id : next[0]?.id ?? null);

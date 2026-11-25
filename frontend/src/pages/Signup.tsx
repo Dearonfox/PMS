@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { ApiError, apiRequest } from "../api/client";
 import "./Login.css";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
 
 export default function Signup() {
     const nav = useNavigate();
@@ -24,33 +23,26 @@ export default function Signup() {
 
         setBusy(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/auth/signup`, {
+            await apiRequest("/auth/signup", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
                 body: JSON.stringify({
                     email: email.trim(),
                     display_name: displayName.trim(),
                     password: pw,
                 }),
+                auth: false,
             });
-
-            if (response.status === 409) {
-                setError("이미 가입된 이메일이에요.");
-                return;
-            }
-
-            if (!response.ok) {
-                throw new Error("Signup failed.");
-            }
 
             nav("/login", {
                 replace: true,
                 state: { notice: "회원가입이 완료되었습니다! 로그인 해주세요." },
             });
-        } catch (e: unknown) {
-            console.error(e);
+        } catch (signupError: unknown) {
+            console.error(signupError);
+            if (signupError instanceof ApiError && signupError.status === 409) {
+                setError("이미 가입된 이메일이에요.");
+                return;
+            }
             setError("회원가입에 실패했어요. 잠시 후 다시 시도해주세요.");
         } finally {
             setBusy(false);

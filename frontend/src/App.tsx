@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import "./App.css";
+import { ACCESS_TOKEN_KEY, AUTH_EXPIRED_EVENT, apiRequest } from "./api/client";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Board from "./pages/Board";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
-const ACCESS_TOKEN_KEY = "pms_access_token";
 
 export type AuthUser = {
     id: number;
@@ -24,6 +22,9 @@ export default function App() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        const handleAuthExpired = () => setUser(null);
+        window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+
         const loadCurrentUser = async () => {
             const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
             if (!token) {
@@ -32,20 +33,9 @@ export default function App() {
             }
 
             try {
-                const response = await fetch(`${API_BASE_URL}/auth/me`, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-
-                if (!response.ok) {
-                    throw new Error("Token is invalid.");
-                }
-
-                setUser((await response.json()) as AuthUser);
+                setUser(await apiRequest<AuthUser>("/auth/me"));
             } catch (error) {
                 console.error(error);
-                window.localStorage.removeItem(ACCESS_TOKEN_KEY);
                 setUser(null);
             } finally {
                 setLoading(false);
@@ -53,6 +43,7 @@ export default function App() {
         };
 
         void loadCurrentUser();
+        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     }, []);
 
     if (loading) return <p role="status">사용자 정보를 확인하는 중…</p>;

@@ -54,6 +54,18 @@
 - 2026-09-07: React Router 진입점을 createBrowserRouter/RouterProvider로 변경하여 게시글 작성 이탈 확인(useBlocker)을 지원. JWT 저장 키 pms_access_token, 기존 fetch 및 auth/me 유지. 새 라이브러리는 추가하지 않음.
 - 2026-09-30: 프로젝트/작업 목록 저장소 쿼리를 현재 사용자의 SpaceMember 멤버십으로 제한하여, 필터 없는 목록 요청에서도 다른 Space 데이터가 노출되지 않도록 수정하고 회귀 테스트를 추가함.
 - 2026-09-30: UI 방향은 Notion/Linear/Slack/Asana 계열의 차분한 기업용 협업 도구 스타일. 밝은 회색 배경과 흰 표면, 인디고 단일 포인트, 얇은 구분선, 절제된 모서리와 그림자를 공통 토큰으로 사용하며 Home/게시판/인증 화면에 동일하게 적용함.
+- 2026-11-05: 프론트엔드 인턴 채용 포트폴리오 관점의 개선 로드맵을 다음 순서로 진행하기로 함.
+  1. 채용 검토용 README 작성: 완료. 루트 `README.md`를 추가하고 `frontend/README.md`를 정리했으며 커밋 `0f7dcd4`(`readme 수정`)에 반영함.
+  2. 2,571줄인 `frontend/src/pages/Home.tsx`를 도메인별 컴포넌트와 custom hook으로 분리.
+  3. 역할별 권한, 작업 CRUD·상태 변경, API 오류, 로그인 만료, 게시글 작성 이탈 방지, 마감 상태 계산을 중심으로 프론트엔드 테스트 추가.
+  4. API base URL, JWT 헤더, 401 처리, 오류 파싱, 요청 취소를 공통 API client로 중앙화.
+  5. 모달에 dialog semantics, 포커스 이동·복귀, Escape 종료, focus trap을 적용하고 키보드 기반 작업 상태 변경을 보완.
+  6. 사용하지 않는 Firebase 코드·의존성과 저장소 부산물(`__pycache__`, 서버 로그, IDE 변경 등)을 정리.
+  7. 백엔드 의존성 명세와 `.env.example`을 추가하고 필요하면 Docker 기반 재현 환경을 제공.
+  8. 이후 마감 품질로 로딩 스켈레톤, 토스트, 낙관적 업데이트와 배포 환경 설정을 개선.
+- 위 로드맵은 기능을 더 늘리는 것보다 구조·테스트·문서화로 유지보수 가능한 프론트엔드 역량을 증명하는 것이 목적임.
+- 2026-11-10: `Home.tsx`의 모달, 조회 상태, 데이터 로딩, 작업 액션, Space/Project/Member CRUD를 컴포넌트와 custom hook으로 분리해 로드맵 2단계를 완료함.
+- 2026-11-25: `frontend/src/api/client.ts`에 API base URL, JWT 헤더, JSON 응답·오류 파싱, 401 세션 만료 이벤트, 네트워크 오류, 요청 취소 처리를 중앙화함. 인증·게시판·워크스페이스의 직접 fetch를 공통 client로 교체해 로드맵 4단계를 완료함.
 
 ## 업데이트 규칙
 

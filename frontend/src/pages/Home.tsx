@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import type { AuthUser } from "../App";
+import { ACCESS_TOKEN_KEY } from "../api/client";
 import InboxView from "../features/workspace/components/InboxView";
 import DeleteConfirmModal from "../features/workspace/components/DeleteConfirmModal";
 import MembersModal from "../features/workspace/components/MembersModal";
@@ -14,7 +15,7 @@ import useWorkspaceCrud from "../features/workspace/hooks/useWorkspaceCrud";
 import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import UiIcon from "../features/workspace/components/UiIcon";
-import { ACCESS_TOKEN_KEY, statusLabels, taskStatuses as columns } from "../features/workspace/constants";
+import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
 import type { Task, ViewMode } from "../features/workspace/types";
 import { getDueState } from "../features/workspace/utils";
 import "./Home.css";
