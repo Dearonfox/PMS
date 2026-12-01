@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 
 import type { Project, ProjectForm } from "../types";
+import AccessibleModal from "./AccessibleModal";
 
 type Props = {
     editingProject: Project | null;
@@ -14,12 +15,11 @@ type Props = {
 
 export default function ProjectFormModal({ editingProject, form, error, busy, onChange, onClose, onSubmit }: Props) {
     return (
-        <div className="modalBackdrop" onClick={onClose}>
-            <div className="createModal" onClick={(event) => event.stopPropagation()}>
+        <AccessibleModal className="createModal" labelledBy="project-modal-title" describedBy="project-modal-description" onClose={onClose}>
                 <div className="modalHeader">
                     <div>
-                        <h2>{editingProject ? "프로젝트 수정" : "프로젝트 만들기"}</h2>
-                        <p>{editingProject ? "프로젝트 이름, 아이콘, 설명을 수정합니다." : "새 프로젝트를 만들고 바로 보드에 추가합니다."}</p>
+                        <h2 id="project-modal-title">{editingProject ? "프로젝트 수정" : "프로젝트 만들기"}</h2>
+                        <p id="project-modal-description">{editingProject ? "프로젝트 이름, 아이콘, 설명을 수정합니다." : "새 프로젝트를 만들고 바로 보드에 추가합니다."}</p>
                     </div>
                     <button className="modalCloseBtn" type="button" onClick={onClose}>닫기</button>
                 </div>
@@ -28,7 +28,7 @@ export default function ProjectFormModal({ editingProject, form, error, busy, on
                     <div className="modalGrid">
                         <label className="modalField">
                             <span>이름</span>
-                            <input className="modalInput" value={form.name} onChange={(event) => onChange({ ...form, name: event.target.value })} placeholder="프로젝트 이름" disabled={busy} />
+                            <input className="modalInput" value={form.name} onChange={(event) => onChange({ ...form, name: event.target.value })} placeholder="프로젝트 이름" disabled={busy} data-autofocus />
                         </label>
                         <label className="modalField">
                             <span>아이콘</span>
@@ -47,7 +47,6 @@ export default function ProjectFormModal({ editingProject, form, error, busy, on
                         <button className="primaryBtn" type="submit" disabled={busy}>{busy ? "저장 중..." : editingProject ? "변경사항 저장" : "프로젝트 만들기"}</button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </AccessibleModal>
     );
 }

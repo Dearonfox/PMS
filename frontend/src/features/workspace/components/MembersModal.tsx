@@ -2,6 +2,7 @@ import type { FormEvent } from "react";
 
 import { roleLabels } from "../constants";
 import type { MemberForm, Space, SpaceMember, SpaceMemberRole } from "../types";
+import AccessibleModal from "./AccessibleModal";
 
 type Props = {
     activeSpace: Space | null;
@@ -21,17 +22,16 @@ type Props = {
 
 export default function MembersModal({ activeSpace, members, form, loading, error, adding, updatingMemberId, removingMemberId, onFormChange, onClose, onSubmit, onRoleChange, onRemove }: Props) {
     return (
-        <div className="modalBackdrop" onClick={onClose}>
-            <div className="createModal memberModal" onClick={(event) => event.stopPropagation()}>
+        <AccessibleModal className="createModal memberModal" labelledBy="members-modal-title" describedBy="members-modal-description" onClose={onClose}>
                 <div className="modalHeader">
-                    <div><h2>멤버 관리</h2><p>{activeSpace ? `${activeSpace.name} 스페이스 멤버를 관리합니다.` : "스페이스를 선택해주세요."}</p></div>
+                    <div><h2 id="members-modal-title">멤버 관리</h2><p id="members-modal-description">{activeSpace ? `${activeSpace.name} 스페이스 멤버를 관리합니다.` : "스페이스를 선택해주세요."}</p></div>
                     <button className="modalCloseBtn" type="button" onClick={onClose}>닫기</button>
                 </div>
 
                 <form className="memberInviteForm" onSubmit={onSubmit}>
                     <label className="modalField">
                         <span>이메일</span>
-                        <input className="modalInput" type="email" value={form.email} onChange={(event) => onFormChange({ ...form, email: event.target.value })} placeholder="user@example.com" disabled={adding} />
+                        <input className="modalInput" type="email" value={form.email} onChange={(event) => onFormChange({ ...form, email: event.target.value })} placeholder="user@example.com" disabled={adding} data-autofocus />
                     </label>
                     <label className="modalField">
                         <span>역할</span>
@@ -59,7 +59,6 @@ export default function MembersModal({ activeSpace, members, form, loading, erro
                         </article>
                     )) : <div className="emptyState">아직 이 스페이스에 멤버가 없습니다.</div>}
                 </div>
-            </div>
-        </div>
+        </AccessibleModal>
     );
 }

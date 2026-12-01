@@ -2,6 +2,7 @@ import type { FormEvent } from "react";
 
 import { statusLabels, taskStatuses } from "../constants";
 import type { TaskForm, TaskStatus } from "../types";
+import AccessibleModal from "./AccessibleModal";
 
 type Props = {
     mode: "create" | "edit";
@@ -20,12 +21,11 @@ export default function TaskFormModal({ mode, projectName, form, error, busy, cu
     const update = <Key extends keyof TaskForm>(key: Key, value: TaskForm[Key]) => onChange({ ...form, [key]: value });
 
     return (
-        <div className="modalBackdrop" onClick={onClose}>
-            <div className="createModal" onClick={(event) => event.stopPropagation()}>
+        <AccessibleModal className="createModal" labelledBy="task-modal-title" describedBy="task-modal-description" onClose={onClose}>
                 <div className="modalHeader">
                     <div>
-                        <h2>{isCreate ? "작업 만들기" : "작업 수정"}</h2>
-                        <p>{projectName ? `프로젝트: ${projectName}` : isCreate ? "프로젝트를 먼저 선택해주세요." : "프로젝트 작업"}</p>
+                        <h2 id="task-modal-title">{isCreate ? "작업 만들기" : "작업 수정"}</h2>
+                        <p id="task-modal-description">{projectName ? `프로젝트: ${projectName}` : isCreate ? "프로젝트를 먼저 선택해주세요." : "프로젝트 작업"}</p>
                     </div>
                     <button className="modalCloseBtn" type="button" onClick={onClose}>닫기</button>
                 </div>
@@ -33,7 +33,7 @@ export default function TaskFormModal({ mode, projectName, form, error, busy, cu
                 <form className="createForm" onSubmit={onSubmit}>
                     <label className="modalField">
                         <span>제목</span>
-                        <input className="modalInput" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="작업 제목을 입력하세요" disabled={busy} />
+                        <input className="modalInput" value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="작업 제목을 입력하세요" disabled={busy} data-autofocus />
                     </label>
 
                     <div className="modalGrid">
@@ -68,7 +68,6 @@ export default function TaskFormModal({ mode, projectName, form, error, busy, cu
                         <button className="primaryBtn" type="submit" disabled={busy}>{busy ? (isCreate ? "생성 중..." : "저장 중...") : (isCreate ? "작업 만들기" : "변경사항 저장")}</button>
                     </div>
                 </form>
-            </div>
-        </div>
+        </AccessibleModal>
     );
 }
