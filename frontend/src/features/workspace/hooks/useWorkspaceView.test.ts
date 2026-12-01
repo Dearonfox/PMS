@@ -78,6 +78,36 @@ describe("워크스페이스 역할 권한", () => {
         expect(result.current.canManageSpace).toBe(true);
     });
 
+    it("Space 생성자가 아니고 멤버십도 없으면 쓰기 권한을 부여하지 않는다", () => {
+        const { result } = renderHook(() => useWorkspaceView({
+            ...baseParams,
+            spaceMembers: [],
+        }));
+
+        expect(result.current.currentSpaceRole).toBeNull();
+        expect(result.current.currentSpaceRoleLabel).toBe("역할 확인 중");
+        expect(result.current.canManageSpace).toBe(false);
+        expect(result.current.canManageProjects).toBe(false);
+        expect(result.current.canWriteTasks).toBe(false);
+    });
+
+    it("다른 Space의 관리자 멤버십으로 현재 Space 권한을 얻을 수 없다", () => {
+        const { result } = renderHook(() => useWorkspaceView({
+            ...baseParams,
+            spaceMembers: [{
+                spaceId: 2,
+                userId: user.id,
+                email: user.email,
+                displayName: user.display_name,
+                role: "admin",
+            }],
+        }));
+
+        expect(result.current.currentSpaceRole).toBeNull();
+        expect(result.current.canManageSpace).toBe(false);
+        expect(result.current.canWriteTasks).toBe(false);
+    });
+
     it("내 작업 화면에서는 담당자 ID가 현재 사용자와 같은 작업만 표시한다", () => {
         const { result } = renderHook(() => useWorkspaceView({
             ...baseParams,

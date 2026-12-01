@@ -67,6 +67,7 @@
 - 2026-11-10: `Home.tsx`의 모달, 조회 상태, 데이터 로딩, 작업 액션, Space/Project/Member CRUD를 컴포넌트와 custom hook으로 분리해 로드맵 2단계를 완료함.
 - 2026-11-25: `frontend/src/api/client.ts`에 API base URL, JWT 헤더, JSON 응답·오류 파싱, 401 세션 만료 이벤트, 네트워크 오류, 요청 취소 처리를 중앙화함. 인증·게시판·워크스페이스의 직접 fetch를 공통 client로 교체해 로드맵 4단계를 완료함.
 - 2026-11-26: Vitest, Testing Library, jsdom 기반 프론트엔드 테스트 환경을 추가함. 공통 API client의 JWT/401/오류/204/요청 취소, 마감 상태 계산, Space 역할 권한과 My Tasks 범위, 작업 CRUD 및 드래그 상태 변경·실패 롤백을 검증하는 22개 테스트를 추가했으며 로드맵 3단계는 계속 진행 중임.
+- 2026-12-01: 로그인 만료 UI 전환, 게시판 목록 API 오류·재시도, 게시글 작성 이탈 확인, Space 권한 경계 테스트를 보강해 총 28개 테스트가 통과함. 다른 Space의 멤버십이 현재 Space 권한으로 잘못 인정되지 않도록 `useWorkspaceView`도 수정했으며 로드맵 3단계를 완료함. 다음 작업은 로드맵 5단계인 모달 dialog semantics, 포커스 이동·복귀, Escape 종료, focus trap과 키보드 작업 상태 변경 보완임.
 
 ## 업데이트 규칙
 

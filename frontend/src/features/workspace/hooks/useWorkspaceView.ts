@@ -26,7 +26,9 @@ export default function useWorkspaceView(params: Params) {
         const activeSpace = spaces.find((space) => space.id === activeSpaceId) ?? spaces[0] ?? null;
         const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
         const backendUserId = user?.id ?? null;
-        const currentSpaceMember = spaceMembers.find((member) => member.userId === backendUserId) ?? null;
+        const currentSpaceMember = spaceMembers.find(
+            (member) => member.spaceId === activeSpace?.id && member.userId === backendUserId,
+        ) ?? null;
         const currentSpaceRole = currentSpaceMember?.role ?? (activeSpace?.creatorId === backendUserId ? "admin" : null);
         const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
         const selectedTaskProject = selectedTask ? projects.find((project) => project.id === selectedTask.projectId) ?? null : null;
