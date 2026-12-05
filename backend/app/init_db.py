@@ -93,10 +93,10 @@ def seed_database() -> None:
             ),
             Task(
                 project_id=projects[0].id,
-                title="Finish Firebase login flow",
+                title="Finish JWT login flow",
                 status="Done",
                 assignee_name="Alex",
-                description="Confirm email login and Google login both work.",
+                description="Confirm signup, email login, and JWT session restore work.",
                 creator_id=owner.id,
                 position=0,
             ),

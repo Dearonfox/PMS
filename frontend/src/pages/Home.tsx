@@ -85,7 +85,7 @@ export default function Home({ user, onLogout }: Props) {
         draggingTaskId, dropTargetStatus, statusChangeError,
         openCreateModal, closeCreateModal, openEditModal, closeEditModal, closeDeleteModal,
         handleCreateTask, handleUpdateTask, handleTaskDragStart, handleColumnDragOver,
-        handleTaskDrop, handleTaskDragEnd, handleDeleteTask,
+        handleTaskDrop, handleTaskStatusChange, handleTaskDragEnd, handleDeleteTask,
     } = useTaskActions({ user, activeProject, canWriteTasks, tasks, setTasks, setSelectedTaskId, requireAuth });
 
     const openTaskDetail = (task: Task) => {
@@ -486,7 +486,10 @@ export default function Home({ user, onLogout }: Props) {
                     ) : null}
 
                     {viewMode !== "inbox" && viewMode !== "reporting" && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
-                    <div className="kanban">
+                    <div className="kanban" aria-describedby="kanban-keyboard-help">
+                        <p id="kanban-keyboard-help" className="srOnly">
+                            작업 카드에서 Enter 또는 Space 키로 상세를 열고, 왼쪽·오른쪽 화살표 키로 상태를 변경할 수 있습니다.
+                        </p>
                         {columns.map((column) => (
                             <div
                                 key={column}
@@ -512,9 +515,26 @@ export default function Home({ user, onLogout }: Props) {
                                                     draggingTaskId === task.id ? "taskCardDragging" : ""
                                                 }`}
                                                 draggable={canWriteTasks}
+                                                tabIndex={0}
+                                                aria-label={`${task.title}, ${statusLabels[task.status]}`}
                                                 onDragStart={(event) => handleTaskDragStart(event, task)}
                                                 onDragEnd={handleTaskDragEnd}
                                                 onClick={() => openTaskDetail(task)}
+                                                onKeyDown={(event) => {
+                                                    if (event.target !== event.currentTarget) return;
+                                                    if (event.key === "Enter" || event.key === " ") {
+                                                        event.preventDefault();
+                                                        openTaskDetail(task);
+                                                        return;
+                                                    }
+                                                    if (!canWriteTasks || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+                                                    const currentIndex = columns.indexOf(task.status);
+                                                    const nextIndex = currentIndex + (event.key === "ArrowRight" ? 1 : -1);
+                                                    const nextStatus = columns[nextIndex];
+                                                    if (!nextStatus) return;
+                                                    event.preventDefault();
+                                                    void handleTaskStatusChange(task, nextStatus);
+                                                }}
                                             >
                                                 <div className="taskTitle">{task.title}</div>
                                                 {task.description ? (

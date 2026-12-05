@@ -5,7 +5,7 @@
 - 프론트엔드: React 19, TypeScript, Vite, React Router 7. 기존 `App.tsx`의 경로와 `Home.tsx` 기능 유지.
 - 백엔드: FastAPI, SQLAlchemy 2, MySQL(PyMySQL). API prefix `/api/v1`, Pydantic DTO, 오류 `detail`, 삭제 응답 `{ "deleted": true }` 유지.
 - 인증: 기존 이메일/비밀번호 가입·로그인, 자체 HS256 JWT와 `get_current_user` 재사용. `localStorage.pms_access_token`을 Authorization Bearer로 전달하고 `/auth/me`로 사용자 확인.
-- 기존 Firebase 파일과 의존성은 보존했으며 게시판에서 사용하지 않음.
+- 인증은 FastAPI 자체 JWT 방식을 사용하며, 사용하지 않는 Firebase 파일과 의존성은 제거함.
 - Axios/공통 토스트/공통 레이아웃 컴포넌트가 없어 기존 fetch 방식과 어두운 CSS 스타일을 따르는 게시판 전용 모듈·레이아웃 추가. 새 라이브러리 없음.
 - `VITE_API_BASE_URL`, `DATABASE_URL`, `JWT_SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES` 유지. 기존 Docker 및 의존성 설치 명세는 없음.
 - 게시판은 Space에 소속되지 않는 공개 커뮤니티. 기존 Space/Project/Task 접근 정책은 그대로 유지.

@@ -127,13 +127,9 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         setDropTargetStatus(status);
     };
     const handleTaskDragEnd = () => { setDraggingTaskId(null); setDropTargetStatus(null); };
-    const handleTaskDrop = async (event: DragEvent<HTMLDivElement>, nextStatus: TaskStatus) => {
-        event.preventDefault();
-        const taskId = Number(event.dataTransfer.getData("text/plain") || draggingTaskId);
-        const task = tasks.find((item) => item.id === taskId);
-        handleTaskDragEnd();
+    const handleTaskStatusChange = async (task: Task, nextStatus: TaskStatus) => {
         if (!canWriteTasks) return setStatusChangeError("이 스페이스에서 작업을 수정할 권한이 없습니다.");
-        if (!task || task.status === nextStatus) return;
+        if (task.status === nextStatus) return;
         if (!user) return requireAuth(() => undefined);
         const previousTasks = tasks;
         setStatusChangeError(null);
@@ -152,6 +148,14 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             setTasks(previousTasks);
             setStatusChangeError("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
         }
+    };
+    const handleTaskDrop = async (event: DragEvent<HTMLDivElement>, nextStatus: TaskStatus) => {
+        event.preventDefault();
+        const taskId = Number(event.dataTransfer.getData("text/plain") || draggingTaskId);
+        const task = tasks.find((item) => item.id === taskId);
+        handleTaskDragEnd();
+        if (!task) return;
+        await handleTaskStatusChange(task, nextStatus);
     };
 
     const handleDeleteTask = async () => {
@@ -175,6 +179,6 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         draggingTaskId, dropTargetStatus, statusChangeError,
         openCreateModal, closeCreateModal, openEditModal, closeEditModal, closeDeleteModal,
         handleCreateTask, handleUpdateTask, handleTaskDragStart, handleColumnDragOver,
-        handleTaskDrop, handleTaskDragEnd, handleDeleteTask,
+        handleTaskDrop, handleTaskStatusChange, handleTaskDragEnd, handleDeleteTask,
     };
 }

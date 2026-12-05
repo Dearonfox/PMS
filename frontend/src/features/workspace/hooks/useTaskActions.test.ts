@@ -160,4 +160,25 @@ describe("작업 CRUD와 상태 변경", () => {
         expect(result.current.tasks[0].status).toBe("Todo");
         expect(result.current.statusChangeError).toBe("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
     });
+
+    it("키보드 상태 변경도 동일한 서버 갱신 로직을 사용한다", async () => {
+        apiRequestMock.mockResolvedValue(apiTask({ status: "In Progress" }));
+        const { result } = renderTaskActions();
+
+        await act(async () => result.current.handleTaskStatusChange(initialTask, "In Progress"));
+
+        expect(apiRequestMock).toHaveBeenCalledWith("/tasks/1", expect.objectContaining({ method: "PATCH" }));
+        expect(JSON.parse(apiRequestMock.mock.calls[0][1].body as string)).toMatchObject({ status: "In Progress" });
+        expect(result.current.tasks[0].status).toBe("In Progress");
+    });
+
+    it("키보드 상태 변경 실패 시 이전 상태로 롤백한다", async () => {
+        apiRequestMock.mockRejectedValue(new Error("서버 오류"));
+        const { result } = renderTaskActions();
+
+        await act(async () => result.current.handleTaskStatusChange(initialTask, "Done"));
+
+        expect(result.current.tasks[0].status).toBe("Todo");
+        expect(result.current.statusChangeError).toBe("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
+    });
 });
