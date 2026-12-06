@@ -15,6 +15,7 @@ import useWorkspaceCrud from "../features/workspace/hooks/useWorkspaceCrud";
 import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import UiIcon from "../features/workspace/components/UiIcon";
+import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
 import type { Task, ViewMode } from "../features/workspace/types";
 import { getDueState } from "../features/workspace/utils";
@@ -61,7 +62,7 @@ export default function Home({ user, onLogout }: Props) {
         handleSaveProject, handleSaveSpace, handleAddSpaceMember, handleUpdateSpaceMemberRole,
         handleRemoveSpaceMember, closeProjectDeleteModal, closeSpaceDeleteModal, handleDeleteProject, handleDeleteSpace,
     } = useWorkspaceCrud({
-        activeSpace, selectedTask, setSpaces, setProjects, setTasks, setSpaceMembers,
+        activeSpace, selectedTask, setSpaces, setProjects, setTasks, spaceMembers, setSpaceMembers,
         setActiveSpaceId, setActiveProjectId, setSelectedTaskId, setViewMode,
         membersLoading, setMembersLoading, membersError, setMembersError,
     });
@@ -384,7 +385,7 @@ export default function Home({ user, onLogout }: Props) {
                         </div>
                     ) : null}
 
-                    {loading ? <div className="infoBanner">프로젝트와 작업을 불러오는 중입니다...</div> : null}
+                    {loading ? <BoardSkeleton /> : null}
                     {loadError ? <div className="errorBanner">{loadError}</div> : null}
                     {statusChangeError ? <div className="errorBanner">{statusChangeError}</div> : null}
                     {hasNoSpaces ? (
@@ -485,7 +486,7 @@ export default function Home({ user, onLogout }: Props) {
                         />
                     ) : null}
 
-                    {viewMode !== "inbox" && viewMode !== "reporting" && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
+                    {!loading && viewMode !== "inbox" && viewMode !== "reporting" && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
                     <div className="kanban" aria-describedby="kanban-keyboard-help">
                         <p id="kanban-keyboard-help" className="srOnly">
                             작업 카드에서 Enter 또는 Space 키로 상세를 열고, 왼쪽·오른쪽 화살표 키로 상태를 변경할 수 있습니다.

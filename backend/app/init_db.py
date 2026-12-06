@@ -26,13 +26,18 @@ def seed_database() -> None:
     with Session(engine) as db:
         existing_user = db.scalar(select(User).where(User.email == "owner@pms.local"))
         if existing_user is not None:
+            if existing_user.auth_provider == "seed":
+                existing_user.auth_provider = "local"
+                existing_user.provider_user_id = existing_user.email
+                existing_user.password_hash = hash_password("password123")
+                db.commit()
             return
 
         owner = User(
             email="owner@pms.local",
             display_name="PMS Owner",
-            auth_provider="seed",
-            provider_user_id="seed-owner",
+            auth_provider="local",
+            provider_user_id="owner@pms.local",
             password_hash=hash_password("password123"),
             bio="Initial seeded owner account for local development.",
         )

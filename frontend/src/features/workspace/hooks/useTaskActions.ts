@@ -3,6 +3,7 @@ import type { Dispatch, DragEvent, FormEvent, SetStateAction } from "react";
 
 import type { AuthUser } from "../../../App";
 import { apiRequest } from "../../../api/client";
+import { showToast } from "../../../lib/toast";
 import type { ApiTask, Project, Task, TaskForm, TaskStatus } from "../types";
 import { emptyTaskForm, formFromTask, mapTask } from "../utils";
 
@@ -84,6 +85,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             setTasks((current) => [...current, created]);
             setIsCreateOpen(false);
             setForm(emptyTaskForm("Todo"));
+            showToast("작업을 만들었습니다.");
         } catch (error) {
             console.error(error);
             setCreateError("작업을 만들 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
@@ -107,6 +109,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             const updated = mapTask(response);
             setTasks((current) => current.map((task) => task.id === updated.id ? updated : task));
             setEditingTask(null);
+            showToast("작업을 수정했습니다.");
         } catch (error) {
             console.error(error);
             setEditError("작업을 수정할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
@@ -143,10 +146,12 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             });
             const updated = mapTask(response);
             setTasks((current) => current.map((item) => item.id === updated.id ? updated : item));
+            showToast("작업 상태를 변경했습니다.");
         } catch (error) {
             console.error(error);
             setTasks(previousTasks);
             setStatusChangeError("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
+            showToast("작업 상태 변경을 되돌렸습니다.", "error");
         }
     };
     const handleTaskDrop = async (event: DragEvent<HTMLDivElement>, nextStatus: TaskStatus) => {
@@ -160,16 +165,26 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
 
     const handleDeleteTask = async () => {
         if (!deleteConfirmTask) return;
-        setDeletingTaskId(deleteConfirmTask.id);
+        const task = deleteConfirmTask;
+        const previousIndex = tasks.findIndex((item) => item.id === task.id);
+        setDeletingTaskId(task.id);
         setDeleteError(null);
+        setTasks((current) => current.filter((item) => item.id !== task.id));
         try {
-            await apiRequest(`/tasks/${deleteConfirmTask.id}`, { method: "DELETE" });
-            setTasks((current) => current.filter((item) => item.id !== deleteConfirmTask.id));
-            setSelectedTaskId((current) => current === deleteConfirmTask.id ? null : current);
+            await apiRequest(`/tasks/${task.id}`, { method: "DELETE" });
+            setSelectedTaskId((current) => current === task.id ? null : current);
             setDeleteConfirmTask(null);
+            showToast("작업을 삭제했습니다.");
         } catch (error) {
             console.error(error);
+            setTasks((current) => {
+                if (current.some((item) => item.id === task.id)) return current;
+                const next = [...current];
+                next.splice(Math.max(previousIndex, 0), 0, task);
+                return next;
+            });
             setDeleteError("작업을 삭제할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
+            showToast("작업 삭제를 되돌렸습니다.", "error");
         } finally { setDeletingTaskId(null); }
     };
 

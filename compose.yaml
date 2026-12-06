@@ -6,18 +6,17 @@ services:
       MYSQL_USER: pms
       MYSQL_PASSWORD: pms
       MYSQL_ROOT_PASSWORD: local-root-password
-    ports:
-      - "3306:3306"
     volumes:
       - pms_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-plocal-root-password"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -upms -ppms --silent && test \"$$(cat /var/run/mysqld/mysqld.pid)\" = \"1\""]
       interval: 5s
       timeout: 5s
       retries: 20
 
   backend:
     build: ./backend
+    restart: on-failure:3
     environment:
       DATABASE_URL: mysql+pymysql://pms:pms@db:3306/pms
       JWT_SECRET_KEY: local-docker-secret-change-for-production
@@ -27,6 +26,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
 
 volumes:
   pms_mysql_data:

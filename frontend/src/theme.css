@@ -29,6 +29,56 @@ body { margin: 0; background: var(--color-bg); color: var(--color-text); }
 button, input, textarea, select { font: inherit; }
 button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 
+.appLoadingSkeleton {
+  min-height: 100vh;
+  background: linear-gradient(90deg, #f3f4f6 25%, #ffffff 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.toastViewport {
+  position: fixed;
+  z-index: 3000;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.toast {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #a7f3d0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  box-shadow: var(--shadow-popover);
+  pointer-events: auto;
+}
+.toast-error { border-color: #fecaca; }
+.toastIcon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #d1fae5;
+  color: var(--color-success);
+  font-weight: 800;
+}
+.toast-error .toastIcon { background: var(--color-danger-soft); color: var(--color-danger); }
+.toast button { padding: 2px 5px; border: 0; background: transparent; color: var(--color-muted); font-size: 20px; }
+
+@keyframes skeletonPulse { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .appLoadingSkeleton, .skeletonLine, .skeletonCard { animation: none !important; }
+}
+
 /* Workspace shell */
 .asanaApp {
   min-height: 100vh;

@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Board from "./pages/Board";
+import ToastViewport from "./components/ToastViewport";
 
 export type AuthUser = {
     id: number;
@@ -46,15 +47,18 @@ export default function App() {
         return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     }, []);
 
-    if (loading) return <p role="status">사용자 정보를 확인하는 중…</p>;
+    if (loading) return <><div className="appLoadingSkeleton" role="status" aria-label="사용자 정보를 확인하는 중"><span /></div><ToastViewport /></>;
 
     return (
-        <Routes>
-            <Route path="/posts/*" element={<Board user={user} />} />
-            <Route path="/" element={<Home user={user} onLogout={() => setUser(null)} />} />
-            <Route path="/login" element={!user ? <Login onLogin={setUser} /> : <Navigate to="/" replace />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <>
+            <Routes>
+                <Route path="/posts/*" element={<Board user={user} />} />
+                <Route path="/" element={<Home user={user} onLogout={() => setUser(null)} />} />
+                <Route path="/login" element={!user ? <Login onLogin={setUser} /> : <Navigate to="/" replace />} />
+                <Route path="/signup" element={<Signup />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <ToastViewport />
+        </>
     );
 }

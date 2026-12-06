@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 
 import { ApiError, apiRequest } from "../../../api/client";
+import { showToast } from "../../../lib/toast";
 import type { ApiProject, ApiSpace, ApiSpaceMember, MemberForm, Project, ProjectForm, Space, SpaceForm, SpaceMember, SpaceMemberRole, Task, ViewMode } from "../types";
 import { emptyMemberForm, emptyProjectForm, emptySpaceForm, formFromProject, formFromSpace, mapProject, mapSpace, mapSpaceMember } from "../utils";
 
@@ -11,6 +12,7 @@ type Params = {
     setSpaces: Dispatch<SetStateAction<Space[]>>;
     setProjects: Dispatch<SetStateAction<Project[]>>;
     setTasks: Dispatch<SetStateAction<Task[]>>;
+    spaceMembers: SpaceMember[];
     setSpaceMembers: Dispatch<SetStateAction<SpaceMember[]>>;
     setActiveSpaceId: Dispatch<SetStateAction<number | null>>;
     setActiveProjectId: Dispatch<SetStateAction<number | null>>;
@@ -23,7 +25,7 @@ type Params = {
 };
 
 export default function useWorkspaceCrud(params: Params) {
-    const { activeSpace, selectedTask, setSpaces, setProjects, setTasks, setSpaceMembers, setActiveSpaceId, setActiveProjectId, setSelectedTaskId, setViewMode, membersLoading, setMembersLoading, membersError, setMembersError } = params;
+    const { activeSpace, selectedTask, setSpaces, setProjects, setTasks, spaceMembers, setSpaceMembers, setActiveSpaceId, setActiveProjectId, setSelectedTaskId, setViewMode, membersLoading, setMembersLoading, membersError, setMembersError } = params;
     const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
     const [editingProject, setEditingProject] = useState<Project | null>(null);
     const [projectForm, setProjectForm] = useState<ProjectForm>(emptyProjectForm());
@@ -81,6 +83,7 @@ export default function useWorkspaceCrud(params: Params) {
             const saved = mapProject(response);
             setProjects((current) => editingProject ? current.map((project) => project.id === saved.id ? saved : project) : [...current, saved]);
             setActiveProjectId(saved.id); setViewMode("home"); setIsProjectModalOpen(false); setEditingProject(null); setProjectForm(emptyProjectForm());
+            showToast(editingProject ? "프로젝트를 수정했습니다." : "프로젝트를 만들었습니다.");
         } catch (error) { console.error(error); setProjectError(error instanceof ApiError && error.status === 409 ? "같은 이름의 프로젝트가 이미 있습니다." : "프로젝트를 저장할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요."); }
         finally { setIsSavingProject(false); }
     };
@@ -96,6 +99,7 @@ export default function useWorkspaceCrud(params: Params) {
             const saved = mapSpace(response);
             setSpaces((current) => editingSpace ? current.map((space) => space.id === saved.id ? saved : space) : [...current, saved]);
             setActiveSpaceId(saved.id); setActiveProjectId(null); setIsSpaceModalOpen(false); setEditingSpace(null); setSpaceForm(emptySpaceForm());
+            showToast(editingSpace ? "스페이스를 수정했습니다." : "스페이스를 만들었습니다.");
         } catch (error) { console.error(error); setSpaceError(error instanceof ApiError && error.status === 409 ? "같은 이름의 스페이스가 이미 있습니다." : "스페이스를 저장할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setIsSavingSpace(false); }
     };
@@ -109,26 +113,31 @@ export default function useWorkspaceCrud(params: Params) {
             const response = await apiRequest<ApiSpaceMember>(`/spaces/${activeSpace.id}/members`, { method: "POST", body: JSON.stringify({ email: memberForm.email.trim(), role: memberForm.role }) });
             const added = mapSpaceMember(response);
             setSpaceMembers((current) => [...current, added]); setMemberForm(emptyMemberForm());
+            showToast("멤버를 추가했습니다.");
         } catch (error) { console.error(error); setMembersError(error instanceof ApiError && error.status === 404 ? "해당 이메일로 가입된 사용자를 찾을 수 없습니다." : error instanceof ApiError && error.status === 409 ? "이미 이 스페이스에 추가된 사용자입니다." : "멤버를 추가할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setIsAddingMember(false); }
     };
     const handleUpdateSpaceMemberRole = async (member: SpaceMember, role: SpaceMemberRole) => {
         if (!activeSpace || member.role === role) return;
         setUpdatingMemberId(member.userId); setMembersError(null);
+        setSpaceMembers((current) => current.map((item) => item.userId === member.userId ? { ...item, role } : item));
         try {
             const response = await apiRequest<ApiSpaceMember>(`/spaces/${activeSpace.id}/members/${member.userId}`, { method: "PATCH", body: JSON.stringify({ role }) });
             const updated = mapSpaceMember(response);
             setSpaceMembers((current) => current.map((item) => item.userId === updated.userId ? updated : item));
-        } catch (error) { console.error(error); setMembersError("멤버 역할을 변경할 수 없습니다. 다시 시도해주세요."); }
+            showToast("멤버 역할을 변경했습니다.");
+        } catch (error) { console.error(error); setSpaceMembers((current) => current.map((item) => item.userId === member.userId && item.role === role ? member : item)); setMembersError("멤버 역할을 변경할 수 없습니다. 다시 시도해주세요."); showToast("멤버 역할 변경을 되돌렸습니다.", "error"); }
         finally { setUpdatingMemberId(null); }
     };
     const handleRemoveSpaceMember = async (member: SpaceMember) => {
         if (!activeSpace) return;
+        const previousIndex = spaceMembers.findIndex((item) => item.userId === member.userId);
         setRemovingMemberId(member.userId); setMembersError(null);
+        setSpaceMembers((current) => current.filter((item) => item.userId !== member.userId));
         try {
             await apiRequest(`/spaces/${activeSpace.id}/members/${member.userId}`, { method: "DELETE" });
-            setSpaceMembers((current) => current.filter((item) => item.userId !== member.userId));
-        } catch (error) { console.error(error); setMembersError("멤버를 제거할 수 없습니다. 다시 시도해주세요."); }
+            showToast("멤버를 제거했습니다.");
+        } catch (error) { console.error(error); setSpaceMembers((current) => { if (current.some((item) => item.userId === member.userId)) return current; const next = [...current]; next.splice(Math.max(previousIndex, 0), 0, member); return next; }); setMembersError("멤버를 제거할 수 없습니다. 다시 시도해주세요."); showToast("멤버 제거를 되돌렸습니다.", "error"); }
         finally { setRemovingMemberId(null); }
     };
 
@@ -147,6 +156,7 @@ export default function useWorkspaceCrud(params: Params) {
             });
             setTasks((current) => current.filter((task) => task.projectId !== deleteConfirmProject.id));
             setDeleteConfirmProject(null); setViewMode("home");
+            showToast("프로젝트를 삭제했습니다.");
         } catch (error) { console.error(error); setProjectDeleteError("프로젝트를 삭제할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요."); }
         finally { setDeletingProjectId(null); }
     };
@@ -162,6 +172,7 @@ export default function useWorkspaceCrud(params: Params) {
                 return next;
             });
             setSelectedTaskId(null); setDeleteConfirmSpace(null); setViewMode("home");
+            showToast("스페이스를 삭제했습니다.");
         } catch (error) { console.error(error); setSpaceDeleteError("스페이스를 삭제할 수 없습니다. 백엔드 서버를 확인하고 다시 시도해주세요."); }
         finally { setDeletingSpaceId(null); }
     };

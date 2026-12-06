@@ -140,6 +140,17 @@ describe("작업 CRUD와 상태 변경", () => {
         expect(result.current.deleteConfirmTask).toBeNull();
     });
 
+    it("작업 삭제가 실패하면 낙관적으로 제거한 작업을 복원한다", async () => {
+        apiRequestMock.mockRejectedValue(new Error("서버 오류"));
+        const { result } = renderTaskActions();
+
+        act(() => result.current.setDeleteConfirmTask(initialTask));
+        await act(async () => result.current.handleDeleteTask());
+
+        expect(result.current.tasks).toEqual([initialTask]);
+        expect(result.current.deleteError).toBe("작업을 삭제할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
+    });
+
     it("드래그 상태 변경이 성공하면 서버 결과를 유지한다", async () => {
         apiRequestMock.mockResolvedValue(apiTask({ status: "In Progress" }));
         const { result } = renderTaskActions();
