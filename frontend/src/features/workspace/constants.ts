@@ -1,7 +1,5 @@
 import type { DueState, SpaceMemberRole, TaskStatus } from "./types";
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
-export const ACCESS_TOKEN_KEY = "pms_access_token";
 export const taskStatuses: TaskStatus[] = ["Todo", "In Progress", "Done"];
 
 export const statusLabels: Record<TaskStatus, string> = {

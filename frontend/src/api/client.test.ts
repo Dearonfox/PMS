@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ACCESS_TOKEN_KEY, AUTH_EXPIRED_EVENT, ApiError, apiRequest } from "./client";
+
+const jsonResponse = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+    });
+
+describe("apiRequest", () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("저장된 JWT와 JSON 헤더를 자동으로 첨부한다", async () => {
+        window.localStorage.setItem(ACCESS_TOKEN_KEY, "test-token");
+        const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 1 }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await apiRequest("/tasks", { method: "POST", body: JSON.stringify({ title: "테스트" }) });
+
+        const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+        const headers = new Headers(options.headers);
+        expect(headers.get("Authorization")).toBe("Bearer test-token");
+        expect(headers.get("Content-Type")).toBe("application/json");
+    });
+
+    it("공개 인증 요청에는 JWT를 첨부하지 않는다", async () => {
+        window.localStorage.setItem(ACCESS_TOKEN_KEY, "stale-token");
+        const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ access_token: "new-token" }));
+        vi.stubGlobal("fetch", fetchMock);
+
+        await apiRequest("/auth/login", { method: "POST", body: "{}", auth: false });
+
+        const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+        expect(new Headers(options.headers).has("Authorization")).toBe(false);
+    });
+
+    it("401 응답이면 토큰을 제거하고 세션 만료 이벤트를 발생시킨다", async () => {
+        window.localStorage.setItem(ACCESS_TOKEN_KEY, "expired-token");
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "인증이 만료되었습니다." }, 401)));
+        const expiredHandler = vi.fn();
+        window.addEventListener(AUTH_EXPIRED_EVENT, expiredHandler, { once: true });
+
+        await expect(apiRequest("/auth/me")).rejects.toMatchObject({
+            status: 401,
+            message: "인증이 만료되었습니다.",
+        });
+        expect(window.localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
+        expect(expiredHandler).toHaveBeenCalledOnce();
+    });
+
+    it("서버 detail과 상태 코드를 ApiError에 보존한다", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "이미 존재합니다." }, 409)));
+
+        const request = apiRequest("/spaces", { method: "POST", body: "{}" });
+
+        await expect(request).rejects.toBeInstanceOf(ApiError);
+        await expect(request).rejects.toMatchObject({ status: 409, message: "이미 존재합니다." });
+    });
+
+    it("응답 본문이 없는 204 요청을 처리한다", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+        await expect(apiRequest<void>("/tasks/1", { method: "DELETE" })).resolves.toBeUndefined();
+    });
+
+    it("취소된 요청은 네트워크 오류로 바꾸지 않는다", async () => {
+        const abortError = new DOMException("요청 취소", "AbortError");
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortError));
+
+        await expect(apiRequest("/tasks", { signal: AbortSignal.abort() })).rejects.toBe(abortError);
+    });
+});

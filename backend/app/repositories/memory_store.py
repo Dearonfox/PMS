@@ -32,11 +32,11 @@ class MemoryStore:
             ),
             Task(
                 id="t3",
-                title="Finish Firebase login flow",
+                title="Finish JWT login flow",
                 project_id="p1",
                 status="Done",
                 assignee="Alex",
-                description="Confirm email login and Google login both work.",
+                description="Confirm signup, email login, and JWT session restore work.",
             ),
         ]
 

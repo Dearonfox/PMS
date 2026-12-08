@@ -1,5 +1,7 @@
 # PMS — 팀 프로젝트 관리 서비스
 
+[![CI](https://github.com/Dearonfox/PMS/actions/workflows/ci.yml/badge.svg)](https://github.com/Dearonfox/PMS/actions/workflows/ci.yml)
+
 Space를 중심으로 프로젝트와 작업을 관리하고, 팀원의 역할에 따라 접근 권한을 구분하는 협업 도구입니다.
 
 단순한 Todo CRUD를 넘어 실제 팀 협업에 필요한 **역할 기반 권한**, **칸반 보드**, **개인 작업함**, **진행 현황 리포트**, **공개 커뮤니티**를 하나의 서비스로 구현했습니다.
@@ -84,14 +86,41 @@ React UI
 ### 사전 준비
 
 - Node.js 및 npm
-- Python 가상환경과 백엔드 의존성
-- 실행 중인 MySQL 데이터베이스
+- Python 3.11 이상
+- MySQL 8.x 또는 Docker Desktop
 
-> 현재 백엔드 의존성 설치 명세는 저장소에 포함되어 있지 않습니다. 아래 과정은 기존 백엔드 가상환경이 준비되어 있다는 전제로 설명합니다.
+### 빠른 실행: Docker
 
-### 1. 백엔드 환경변수
+MySQL과 백엔드를 함께 실행하려면 저장소 루트에서 다음 명령을 사용합니다.
 
-`backend/.env`를 생성합니다.
+```powershell
+docker compose up --build
+```
+
+- API: <http://127.0.0.1:8000>
+- Swagger UI: <http://127.0.0.1:8000/docs>
+- 웹 앱: <http://127.0.0.1:8080>
+
+Docker Compose의 계정과 JWT 키는 로컬 개발 전용입니다. 운영 배포에서는 반드시 별도 비밀값으로 교체해야 합니다.
+
+### 직접 실행
+
+#### 1. 백엔드 설치
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+#### 2. 백엔드 환경변수
+
+`backend/.env.example`을 복사해 `backend/.env`를 생성하고 실제 MySQL 접속 정보와 비밀키를 입력합니다.
+
+```powershell
+Copy-Item .env.example .env
+```
 
 ```env
 DATABASE_URL=mysql+pymysql://USER:PASSWORD@127.0.0.1:3306/DATABASE_NAME
@@ -99,7 +128,7 @@ JWT_SECRET_KEY=충분히-길고-예측하기-어려운-문자열
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 ```
 
-### 2. 백엔드 실행
+#### 3. 백엔드 실행
 
 ```powershell
 cd backend
@@ -113,7 +142,7 @@ cd backend
 
 seed 계정은 로컬 개발 전용이며 운영 환경에서 사용하면 안 됩니다.
 
-### 3. 프론트엔드 실행
+### 프론트엔드 실행
 
 ```powershell
 cd frontend
@@ -129,6 +158,8 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 
 ## 검증
 
+GitHub Actions는 push와 pull request마다 프론트 lint·테스트·빌드, 백엔드 테스트, Docker Compose 이미지 빌드를 자동 실행합니다.
+
 ```powershell
 cd frontend
 npm run lint
@@ -137,7 +168,7 @@ npm run build
 
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -B -m pytest
 ```
 
 백엔드 테스트는 별도 SQLite 데이터베이스를 사용해 로컬 MySQL 데이터를 변경하지 않습니다.
@@ -156,14 +187,17 @@ cd backend
 
 로딩, 오류, 데이터 없음, 검색 결과 없음, 요청 처리 중 상태를 구분했습니다. 데이터가 변경되는 동작에는 중복 요청 방지와 삭제 확인을 적용했습니다.
 
-## 현재 한계와 개선 계획
+## 완료한 품질 개선
 
 - 워크스페이스 화면을 도메인별 컴포넌트와 custom hook으로 분리
 - 공통 API client를 도입해 JWT 헤더와 오류 처리 중앙화
 - React Testing Library 기반 권한·작업 흐름 테스트 추가
 - 키보드 조작과 모달 포커스 관리를 포함한 접근성 개선
-- 백엔드 의존성 파일과 Docker 기반 실행 환경 제공
+- 백엔드 의존성 파일, 환경변수 예시와 Docker 기반 실행 환경 제공
 - 사용하지 않는 Firebase 코드와 의존성 제거
+- 보드·인증 로딩 스켈레톤과 전역 성공·실패 토스트 제공
+- 작업 삭제와 멤버 변경에 낙관적 업데이트 및 실패 롤백 적용
+- Nginx 기반 프론트 프로덕션 이미지와 전체 스택 Compose 구성
 
 ## 상세 문서
 

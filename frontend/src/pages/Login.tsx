@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { AuthUser } from "../App";
+import { ACCESS_TOKEN_KEY, apiRequest } from "../api/client";
 import "./Login.css";
 
 type LoginLocationState = {
@@ -18,9 +19,6 @@ type AuthResponse = {
 type Props = {
     onLogin: (user: AuthUser) => void;
 };
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
-const ACCESS_TOKEN_KEY = "pms_access_token";
 
 export default function Login({ onLogin }: Props) {
     const nav = useNavigate();
@@ -46,22 +44,14 @@ export default function Login({ onLogin }: Props) {
 
         setBusy(true);
         try {
-            const response = await fetch(`${API_BASE_URL}/auth/login`, {
+            const authResponse = await apiRequest<AuthResponse>("/auth/login", {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
                 body: JSON.stringify({
                     email: email.trim(),
                     password,
                 }),
+                auth: false,
             });
-
-            if (!response.ok) {
-                throw new Error("Invalid credentials");
-            }
-
-            const authResponse = (await response.json()) as AuthResponse;
             window.localStorage.setItem(ACCESS_TOKEN_KEY, authResponse.access_token);
             onLogin(authResponse.user);
             nav(from, { replace: true });

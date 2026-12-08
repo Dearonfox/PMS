@@ -1,59 +1,31 @@
 """Real HTTP integration tests against an isolated temporary SQLite database."""
 import json
-import os
-from pathlib import Path
-import socket
-import tempfile
-import threading
-import time
 import unittest
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+
+from fastapi.testclient import TestClient
 
 
 class BoardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory()
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        cls.base = f"http://127.0.0.1:{port}/api/v1"
-        os.environ["DATABASE_URL"] = f"sqlite:///{Path(cls.temp.name) / 'test.db'}"
-        os.environ["JWT_SECRET_KEY"] = "board-integration-test-only"
-        import uvicorn
+        from app.init_db import create_tables, seed_database
         from app.main import app
-        cls.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-        cls.thread = threading.Thread(target=cls.server.run, daemon=True)
-        cls.thread.start()
-        for _ in range(100):
-            try:
-                with urlopen(cls.base + "/posts", timeout=1):
-                    return
-            except OSError:
-                time.sleep(.1)
-        cls.tearDownClass()
-        raise RuntimeError("Test server failed to start")
+        create_tables()
+        seed_database()
+        cls.client = TestClient(app)
 
     @classmethod
     def tearDownClass(cls):
-        cls.server.should_exit = True
-        cls.thread.join(timeout=10)
+        cls.client.close()
         from app.db import engine
         engine.dispose()
-        cls.temp.cleanup()
 
     def request(self, method, path, payload=None, token=None):
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        request = Request(self.base + path, data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
-        try:
-            response = urlopen(request, timeout=5)
-        except HTTPError as error:
-            response = error
-        with response:
-            return response.status, json.loads(response.read())
+        response = self.client.request(method, f"/api/v1{path}", content=json.dumps(payload) if payload is not None else None, headers=headers)
+        return response.status_code, response.json()
 
     def test_board_lifecycle_and_permissions(self):
         status, empty = self.request("GET", "/posts")

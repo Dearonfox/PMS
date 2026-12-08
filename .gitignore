@@ -6,6 +6,12 @@
 # Python cache
 __pycache__/
 *.py[cod]
+.pytest_cache/
+
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
 
 # IDE files
 .idea/
