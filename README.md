@@ -1,5 +1,7 @@
 # PMS — 팀 프로젝트 관리 서비스
 
+[![CI](https://github.com/Dearonfox/PMS/actions/workflows/ci.yml/badge.svg)](https://github.com/Dearonfox/PMS/actions/workflows/ci.yml)
+
 Space를 중심으로 프로젝트와 작업을 관리하고, 팀원의 역할에 따라 접근 권한을 구분하는 협업 도구입니다.
 
 단순한 Todo CRUD를 넘어 실제 팀 협업에 필요한 **역할 기반 권한**, **칸반 보드**, **개인 작업함**, **진행 현황 리포트**, **공개 커뮤니티**를 하나의 서비스로 구현했습니다.
@@ -155,6 +157,8 @@ VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1
 ```
 
 ## 검증
+
+GitHub Actions는 push와 pull request마다 프론트 lint·테스트·빌드, 백엔드 테스트, Docker Compose 이미지 빌드를 자동 실행합니다.
 
 ```powershell
 cd frontend
