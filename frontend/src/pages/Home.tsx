@@ -14,6 +14,7 @@ import useTaskActions from "../features/workspace/hooks/useTaskActions";
 import useWorkspaceCrud from "../features/workspace/hooks/useWorkspaceCrud";
 import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
+import TaskCollaboration from "../features/workspace/components/TaskCollaboration";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
@@ -654,6 +655,8 @@ export default function Home({ user, onLogout }: Props) {
                         <h3>설명</h3>
                         <p>{selectedTask.description || "아직 설명이 없습니다."}</p>
                     </section>
+
+                    <TaskCollaboration task={selectedTask} user={user} canWrite={canWriteTasks} />
                 </aside>
             ) : null}
 

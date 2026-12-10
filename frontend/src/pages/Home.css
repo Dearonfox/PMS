@@ -1201,6 +1201,115 @@
     overflow-wrap: anywhere;
 }
 
+.collaborationSection {
+    padding-bottom: 36px;
+}
+
+.taskTimeline {
+    display: grid;
+    gap: 14px;
+}
+
+.timelineItem {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.timelineAvatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(99, 102, 241, 0.2);
+    color: #c7d2fe;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.timelineContent {
+    min-width: 0;
+}
+
+.timelineMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.timelineMeta time,
+.timelineStatus {
+    color: rgba(255, 255, 255, 0.46);
+    font-size: 12px;
+}
+
+.timelineItem p {
+    border: 0;
+    padding: 0;
+    white-space: pre-wrap;
+}
+
+.commentItem .timelineContent {
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 12px;
+}
+
+.activityItem p {
+    font-size: 12px;
+}
+
+.commentActions,
+.commentEdit > div {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.commentActions button,
+.commentEdit button {
+    border: 0;
+    background: transparent;
+    color: #a5b4fc;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.commentEdit textarea,
+.commentComposer textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 72px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(4, 7, 14, 0.5);
+    color: inherit;
+    padding: 10px;
+}
+
+.commentComposer {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.commentComposer label {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.commentComposer .primaryBtn {
+    justify-self: end;
+}
+
 .modalBackdrop {
     position: fixed;
     inset: 0;

@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from app.api.v1.endpoints.auth import get_current_user
 from app.db import get_db
 from app.models.user import User
-from app.repositories import db_store
+from app.repositories import db_store, task_collaboration
 from app.schemas.task import Task, TaskCreate, TaskUpdate
+from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 SPACE_READ_ROLES = {"admin", "member", "viewer"}
@@ -74,7 +75,10 @@ def create_task(
     if not db_store.has_project(db, payload.project_id):
         raise HTTPException(status_code=404, detail="Project not found")
     require_project_space_role(db, payload.project_id, current_user.id, SPACE_WRITE_ROLES)
-    return db_store.create_task(db, payload, creator_id=current_user.id)
+    task = db_store.create_task(db, payload, creator_id=current_user.id)
+    task_collaboration.add_activity(db, task.id, current_user.id, "created")
+    db.commit()
+    return task
 
 
 @router.patch("/{task_id}", response_model=Task)
@@ -90,10 +94,86 @@ def update_task(
     if payload.project_id is not None:
         require_project_space_role(db, payload.project_id, current_user.id, SPACE_WRITE_ROLES)
 
+    previous = db_store.get_task(db, task_id)
     task = db_store.update_task(db, task_id, payload)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+
+    tracked_fields = {
+        "title": (previous.title, task.title),
+        "status": (previous.status, task.status),
+        "assignee": (previous.assignee, task.assignee),
+        "due": (previous.due, task.due),
+    }
+    for field, (old_value, new_value) in tracked_fields.items():
+        if old_value != new_value:
+            task_collaboration.add_activity(
+                db,
+                task_id,
+                current_user.id,
+                "updated",
+                field=field,
+                old_value=old_value,
+                new_value=new_value,
+            )
+    db.commit()
     return task
+
+
+@router.get("/{task_id}/timeline", response_model=TaskTimeline)
+def get_task_timeline(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskTimeline:
+    require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
+    return TaskTimeline(
+        comments=task_collaboration.list_comments(db, task_id),
+        activities=task_collaboration.list_activities(db, task_id),
+    )
+
+
+@router.post("/{task_id}/comments", response_model=TaskCommentRead, status_code=status.HTTP_201_CREATED)
+def create_task_comment(
+    task_id: int,
+    payload: TaskCommentInput,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskCommentRead:
+    require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
+    return task_collaboration.create_comment(db, task_id, current_user.id, payload)
+
+
+@router.put("/comments/{comment_id}", response_model=TaskCommentRead)
+def update_task_comment(
+    comment_id: int,
+    payload: TaskCommentInput,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskCommentRead:
+    comment = task_collaboration.get_comment(db, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    require_task_space_role(db, comment.task_id, current_user.id, SPACE_READ_ROLES)
+    if comment.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the author can edit this comment")
+    return task_collaboration.update_comment(db, comment, payload)
+
+
+@router.delete("/comments/{comment_id}")
+def delete_task_comment(
+    comment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, bool]:
+    comment = task_collaboration.get_comment(db, comment_id)
+    if comment is None:
+        raise HTTPException(status_code=404, detail="Comment not found")
+    require_task_space_role(db, comment.task_id, current_user.id, SPACE_READ_ROLES)
+    if comment.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the author can delete this comment")
+    task_collaboration.delete_comment(db, comment)
+    return {"deleted": True}
 
 
 @router.delete("/{task_id}")

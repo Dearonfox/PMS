@@ -73,6 +73,30 @@ export type TaskForm = {
     description: string;
 };
 
+export type CollaborationUser = { id: number; display_name: string };
+
+export type TaskComment = {
+    id: number;
+    task_id: number;
+    content: string;
+    author: CollaborationUser;
+    created_at: string;
+    updated_at: string;
+};
+
+export type TaskActivity = {
+    id: number;
+    task_id: number;
+    actor: CollaborationUser;
+    action: "created" | "updated";
+    field?: string | null;
+    old_value?: string | null;
+    new_value?: string | null;
+    created_at: string;
+};
+
+export type TaskTimeline = { comments: TaskComment[]; activities: TaskActivity[] };
+
 export type ProjectForm = { name: string; emoji: string; description: string };
 export type SpaceForm = { name: string; description: string };
 export type MemberForm = { email: string; role: SpaceMemberRole };

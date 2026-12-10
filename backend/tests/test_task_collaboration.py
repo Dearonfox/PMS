@@ -1,0 +1,91 @@
+import uuid
+
+from fastapi.testclient import TestClient
+
+
+def test_task_comments_activity_and_permissions():
+    from app.init_db import create_tables
+    from app.main import app
+
+    create_tables()
+    suffix = uuid.uuid4().hex[:8]
+    client = TestClient(app)
+    try:
+        def signup(name: str) -> tuple[str, dict]:
+            email = f"{name}-{suffix}@example.com"
+            response = client.post("/api/v1/auth/signup", json={
+                "email": email, "password": "password123", "display_name": name,
+            })
+            assert response.status_code == 201
+            token = response.json()["access_token"]
+            profile = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).json()
+            return token, profile
+
+        owner_token, owner = signup("owner")
+        member_token, member = signup("member")
+        viewer_token, viewer = signup("viewer")
+        owner_headers = {"Authorization": f"Bearer {owner_token}"}
+        member_headers = {"Authorization": f"Bearer {member_token}"}
+        viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
+
+        space = client.post("/api/v1/spaces", json={"name": f"Collaboration {suffix}"}, headers=owner_headers).json()
+        for profile, role in [(member, "member"), (viewer, "viewer")]:
+            response = client.post(
+                f"/api/v1/spaces/{space['id']}/members",
+                json={"email": profile["email"], "role": role},
+                headers=owner_headers,
+            )
+            assert response.status_code == 201
+
+        project = client.post(
+            "/api/v1/projects",
+            json={"space_id": space["id"], "name": "Timeline project"},
+            headers=owner_headers,
+        ).json()
+        task_response = client.post(
+            "/api/v1/tasks",
+            json={"project_id": project["id"], "title": "Original", "status": "Todo"},
+            headers=owner_headers,
+        )
+        assert task_response.status_code == 201
+        task = task_response.json()
+
+        assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).status_code == 200
+        assert client.post(
+            f"/api/v1/tasks/{task['id']}/comments", json={"content": "viewer comment"}, headers=viewer_headers,
+        ).status_code == 403
+
+        comment_response = client.post(
+            f"/api/v1/tasks/{task['id']}/comments", json={"content": " first update "}, headers=member_headers,
+        )
+        assert comment_response.status_code == 201
+        comment = comment_response.json()
+        assert comment["content"] == "first update"
+        assert comment["author"]["id"] == member["id"]
+
+        assert client.put(
+            f"/api/v1/tasks/comments/{comment['id']}", json={"content": "hacked"}, headers=owner_headers,
+        ).status_code == 403
+        edited = client.put(
+            f"/api/v1/tasks/comments/{comment['id']}", json={"content": "edited update"}, headers=member_headers,
+        )
+        assert edited.status_code == 200
+        assert edited.json()["content"] == "edited update"
+
+        updated = client.patch(
+            f"/api/v1/tasks/{task['id']}",
+            json={"title": "Updated", "status": "In Progress", "due": "Tomorrow"},
+            headers=owner_headers,
+        )
+        assert updated.status_code == 200
+
+        timeline = client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()
+        assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated"]
+        assert {activity["field"] for activity in timeline["activities"][1:]} == {"title", "status", "due"}
+        assert timeline["comments"][0]["content"] == "edited update"
+
+        assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=owner_headers).status_code == 403
+        assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=member_headers).status_code == 200
+        assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()["comments"] == []
+    finally:
+        client.close()
