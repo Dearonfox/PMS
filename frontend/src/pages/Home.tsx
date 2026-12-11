@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import type { AuthUser } from "../App";
 import { ACCESS_TOKEN_KEY } from "../api/client";
@@ -15,10 +15,11 @@ import useWorkspaceCrud from "../features/workspace/hooks/useWorkspaceCrud";
 import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import TaskCollaboration from "../features/workspace/components/TaskCollaboration";
+import TaskFilterBar from "../features/workspace/components/TaskFilterBar";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
-import type { Task, ViewMode } from "../features/workspace/types";
+import type { Task, TaskFilters, ViewMode } from "../features/workspace/types";
 import { getDueState } from "../features/workspace/utils";
 import "./Home.css";
 
@@ -27,9 +28,15 @@ type Props = {
     onLogout: () => void;
 };
 
+const allowedStatusFilters = new Set(["all", "Todo", "In Progress", "Done"]);
+const allowedAssigneeFilters = new Set(["all", "me", "assigned", "unassigned"]);
+const allowedDueFilters = new Set(["all", "overdue", "soon", "later", "none"]);
+const allowedSorts = new Set(["default", "newest", "title", "due"]);
+
 export default function Home({ user, onLogout }: Props) {
     const nav = useNavigate();
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     const {
         spaces, setSpaces, projects, setProjects, tasks, setTasks, spaceMembers, setSpaceMembers,
@@ -37,19 +44,47 @@ export default function Home({ user, onLogout }: Props) {
         loading, loadError, membersLoading, setMembersLoading, membersError, setMembersError,
     } = useWorkspaceData(user);
     const [viewMode, setViewMode] = useState<ViewMode>("home");
-    const [query, setQuery] = useState("");
+    const query = searchParams.get("q") ?? "";
+    const filters: TaskFilters = {
+        status: (allowedStatusFilters.has(searchParams.get("status") ?? "") ? searchParams.get("status") : "all") as TaskFilters["status"],
+        assignee: (allowedAssigneeFilters.has(searchParams.get("assignee") ?? "") ? searchParams.get("assignee") : "all") as TaskFilters["assignee"],
+        due: (allowedDueFilters.has(searchParams.get("due") ?? "") ? searchParams.get("due") : "all") as TaskFilters["due"],
+        sort: (allowedSorts.has(searchParams.get("sort") ?? "") ? searchParams.get("sort") : "default") as TaskFilters["sort"],
+    };
+    const updateSearchParams = (values: Partial<Record<"q" | keyof TaskFilters, string>>) => {
+        setSearchParams((current) => {
+            const next = new URLSearchParams(current);
+            Object.entries(values).forEach(([key, value]) => {
+                if (!value || value === "all" || value === "default") next.delete(key);
+                else next.set(key, value);
+            });
+            return next;
+        }, { replace: true });
+    };
+    const setQuery = (value: string) => updateSearchParams({ q: value });
+    const setFilters = (next: TaskFilters) => updateSearchParams(next);
+    const resetFilters = () => {
+        const next = new URLSearchParams(searchParams);
+        ["q", "status", "assignee", "due", "sort"].forEach((key) => next.delete(key));
+        setSearchParams(next, { replace: true });
+    };
+    const activeFilterCount = Number(Boolean(query.trim()))
+        + Number(filters.status !== "all")
+        + Number(filters.assignee !== "all")
+        + Number(filters.due !== "all")
+        + Number(filters.sort !== "default");
     const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
 
     const {
         activeSpace, activeProject, currentSpaceRoleLabel,
         canManageSpace, canManageProjects, canWriteTasks, selectedTask, selectedTaskProject,
-        scopedTasks, visibleTasks, isSearching, inboxTasks, inboxDueTasks, inboxRecentTasks, inboxDoneTasks,
+        scopedTasks, visibleTasks, isFiltering, inboxTasks, inboxDueTasks, inboxRecentTasks, inboxDoneTasks,
         getProjectName, reportingTasks, reportingTotalCount, reportingDoneCount, reportingTodoCount,
         reportingInProgressCount, reportingDueRiskCount, reportingCompletionRate, topProjectReports,
         hasNoSpaces, hasNoProjects, showSearchEmpty, showBoardEmpty,
     } = useWorkspaceView({
         spaces, projects, tasks, spaceMembers, activeSpaceId, activeProjectId, selectedTaskId,
-        viewMode, query, user, loading, loadError,
+        viewMode, query, filters, user, loading, loadError,
     });
 
     const {
@@ -368,11 +403,13 @@ export default function Home({ user, onLogout }: Props) {
                                 ? `확인할 작업 ${inboxTasks.length}개 · 마감 주의 ${inboxDueTasks.length}개`
                                 : viewMode === "reporting"
                                   ? `전체 ${reportingTotalCount}개 · 완료율 ${reportingCompletionRate}% · 마감 주의 ${reportingDueRiskCount}개`
-                                  : isSearching
-                                    ? `검색 결과 ${visibleTasks.length}개 / 전체 ${scopedTasks.length}개`
+                                  : isFiltering
+                                    ? `조건 결과 ${visibleTasks.length}개 / 전체 ${scopedTasks.length}개`
                                     : `표시 중인 작업 ${visibleTasks.length}개`}
                         </div>
                     </div>
+
+                    <TaskFilterBar filters={filters} activeCount={activeFilterCount} onChange={setFilters} onReset={resetFilters} />
 
                     {viewMode === "home" && activeProject ? (
                         <div className="projectViewBar" aria-label="프로젝트 보기">
@@ -430,10 +467,10 @@ export default function Home({ user, onLogout }: Props) {
                             <div>
                                 <span className="emptyEyebrow">Search</span>
                                 <h2>검색 결과가 없습니다</h2>
-                                <p>`{query.trim()}`에 맞는 작업이 없습니다. 제목, 설명, 담당자, 마감일을 다시 확인해보세요.</p>
+                                <p>{query.trim() ? `\`${query.trim()}\` 검색어와 선택한 조건에 맞는 작업이 없습니다.` : "선택한 조건에 맞는 작업이 없습니다."}</p>
                             </div>
-                            <button className="ghostBtn" type="button" onClick={() => setQuery("")}>
-                                검색 지우기
+                            <button className="ghostBtn" type="button" onClick={resetFilters}>
+                                조건 초기화
                             </button>
                         </div>
                     ) : null}
@@ -475,7 +512,7 @@ export default function Home({ user, onLogout }: Props) {
 
                     {viewMode === "reporting" && !loading && !loadError ? (
                         <ReportingView
-                            isSearching={isSearching}
+                            isSearching={isFiltering}
                             tasks={reportingTasks}
                             totalCount={reportingTotalCount}
                             todoCount={reportingTodoCount}

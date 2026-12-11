@@ -21,6 +21,16 @@ export type Project = {
 export type TaskStatus = "Todo" | "In Progress" | "Done";
 export type ViewMode = "home" | "my-tasks" | "inbox" | "reporting";
 export type DueState = "overdue" | "soon" | "later" | "none";
+export type TaskStatusFilter = "all" | TaskStatus;
+export type TaskAssigneeFilter = "all" | "me" | "assigned" | "unassigned";
+export type TaskDueFilter = "all" | DueState;
+export type TaskSort = "default" | "newest" | "title" | "due";
+export type TaskFilters = {
+    status: TaskStatusFilter;
+    assignee: TaskAssigneeFilter;
+    due: TaskDueFilter;
+    sort: TaskSort;
+};
 export type UiIconName = "board" | "home" | "tasks" | "inbox" | "report" | "plus" | "calendar";
 
 export type Task = {

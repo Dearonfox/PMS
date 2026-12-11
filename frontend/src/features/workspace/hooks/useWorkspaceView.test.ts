@@ -26,6 +26,7 @@ const baseParams = {
     selectedTaskId: null,
     viewMode: "home" as const,
     query: "",
+    filters: { status: "all" as const, assignee: "all" as const, due: "all" as const, sort: "default" as const },
     user,
     loading: false,
     loadError: null,
@@ -116,5 +117,32 @@ describe("워크스페이스 역할 권한", () => {
         }));
 
         expect(result.current.visibleTasks.map((task) => task.id)).toEqual([1]);
+    });
+
+    it("상태와 담당 조건을 함께 적용한다", () => {
+        const { result } = renderHook(() => useWorkspaceView({
+            ...baseParams,
+            filters: { ...baseParams.filters, status: "Todo", assignee: "me" },
+            spaceMembers: [],
+        }));
+
+        expect(result.current.visibleTasks.map((task) => task.id)).toEqual([1]);
+        expect(result.current.isFiltering).toBe(true);
+    });
+
+    it("제목 정렬을 원본 배열 변경 없이 적용한다", () => {
+        const tasks = [
+            { id: 3, title: "나 작업", projectId: 10, status: "Todo" as const, creatorId: 99 },
+            { id: 4, title: "가 작업", projectId: 10, status: "Todo" as const, creatorId: 99 },
+        ];
+        const { result } = renderHook(() => useWorkspaceView({
+            ...baseParams,
+            tasks,
+            filters: { ...baseParams.filters, sort: "title" },
+            spaceMembers: [],
+        }));
+
+        expect(result.current.visibleTasks.map((task) => task.title)).toEqual(["가 작업", "나 작업"]);
+        expect(tasks.map((task) => task.title)).toEqual(["나 작업", "가 작업"]);
     });
 });

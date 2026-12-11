@@ -2,8 +2,8 @@ import { useMemo } from "react";
 
 import type { AuthUser } from "../../../App";
 import { roleLabels, statusLabels } from "../constants";
-import type { Project, Space, SpaceMember, Task, ViewMode } from "../types";
-import { getDueState } from "../utils";
+import type { Project, Space, SpaceMember, Task, TaskFilters, ViewMode } from "../types";
+import { getDueState, parseDueDate } from "../utils";
 
 type Params = {
     spaces: Space[];
@@ -15,6 +15,7 @@ type Params = {
     selectedTaskId: number | null;
     viewMode: ViewMode;
     query: string;
+    filters: TaskFilters;
     user: AuthUser | null;
     loading: boolean;
     loadError: string | null;
@@ -22,7 +23,7 @@ type Params = {
 
 export default function useWorkspaceView(params: Params) {
     return useMemo(() => {
-        const { spaces, projects, tasks, spaceMembers, activeSpaceId, activeProjectId, selectedTaskId, viewMode, query, user, loading, loadError } = params;
+        const { spaces, projects, tasks, spaceMembers, activeSpaceId, activeProjectId, selectedTaskId, viewMode, query, filters, user, loading, loadError } = params;
         const activeSpace = spaces.find((space) => space.id === activeSpaceId) ?? spaces[0] ?? null;
         const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? null;
         const backendUserId = user?.id ?? null;
@@ -45,18 +46,38 @@ export default function useWorkspaceView(params: Params) {
             if (viewMode === "reporting") return true;
             return task.projectId === activeProject?.id;
         });
-        const visibleTasks = scopedTasks.filter((task) => {
-            if (!normalizedQuery) return true;
-            const projectName = projects.find((project) => project.id === task.projectId)?.name ?? "";
-            return [task.title, task.description, task.assignee, task.due, statusLabels[task.status], projectName]
-                .filter(Boolean)
-                .some((value) => String(value).toLowerCase().includes(normalizedQuery));
-        });
+        const visibleTasks = scopedTasks
+            .filter((task) => {
+                if (normalizedQuery) {
+                    const projectName = projects.find((project) => project.id === task.projectId)?.name ?? "";
+                    const matchesQuery = [task.title, task.description, task.assignee, task.due, statusLabels[task.status], projectName]
+                        .filter(Boolean)
+                        .some((value) => String(value).toLowerCase().includes(normalizedQuery));
+                    if (!matchesQuery) return false;
+                }
+                if (filters.status !== "all" && task.status !== filters.status) return false;
+                if (filters.assignee === "me" && !isTaskAssignedToCurrentUser(task)) return false;
+                if (filters.assignee === "assigned" && !task.assignee && task.assigneeId == null) return false;
+                if (filters.assignee === "unassigned" && (task.assignee || task.assigneeId != null)) return false;
+                if (filters.due !== "all" && getDueState(task) !== filters.due) return false;
+                return true;
+            })
+            .sort((first, second) => {
+                if (filters.sort === "newest") return second.id - first.id;
+                if (filters.sort === "title") return first.title.localeCompare(second.title, "ko");
+                if (filters.sort === "due") {
+                    const firstDue = parseDueDate(first.due)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+                    const secondDue = parseDueDate(second.due)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+                    return firstDue - secondDue || first.id - second.id;
+                }
+                return 0;
+            });
         const isSearching = normalizedQuery.length > 0;
-        const inboxTasks = isSearching ? visibleTasks : tasks.filter(isTaskAssignedToCurrentUser);
+        const isFiltering = isSearching || filters.status !== "all" || filters.assignee !== "all" || filters.due !== "all" || filters.sort !== "default";
+        const inboxTasks = isFiltering ? visibleTasks : tasks.filter(isTaskAssignedToCurrentUser);
         const inboxDueTasks = inboxTasks.filter((task) => task.status !== "Done").filter((task) => ["overdue", "soon"].includes(getDueState(task)));
         const inboxRecentTasks = [...inboxTasks].sort((first, second) => second.id - first.id).slice(0, 6);
-        const reportingTasks = viewMode === "reporting" && isSearching ? visibleTasks : tasks;
+        const reportingTasks = viewMode === "reporting" && isFiltering ? visibleTasks : tasks;
         const reportingDoneCount = reportingTasks.filter((task) => task.status === "Done").length;
         const reportingDueRiskCount = reportingTasks.filter((task) => ["overdue", "soon"].includes(getDueState(task))).length;
         const projectReports = projects.map((project) => {
@@ -87,6 +108,7 @@ export default function useWorkspaceView(params: Params) {
             scopedTasks,
             visibleTasks,
             isSearching,
+            isFiltering,
             inboxTasks,
             inboxDueTasks,
             inboxRecentTasks,
@@ -102,8 +124,8 @@ export default function useWorkspaceView(params: Params) {
             topProjectReports: [...projectReports].sort((first, second) => second.taskCount - first.taskCount || second.completionRate - first.completionRate).slice(0, 5),
             hasNoSpaces: !loading && !loadError && spaces.length === 0,
             hasNoProjects: !loading && !loadError && spaces.length > 0 && projects.length === 0,
-            showSearchEmpty: !loading && !loadError && isSearching && visibleTasks.length === 0,
-            showBoardEmpty: !loading && !loadError && !isSearching && viewMode !== "inbox" && viewMode !== "reporting" && projects.length > 0 && visibleTasks.length === 0,
+            showSearchEmpty: !loading && !loadError && isFiltering && visibleTasks.length === 0,
+            showBoardEmpty: !loading && !loadError && !isFiltering && viewMode !== "inbox" && viewMode !== "reporting" && projects.length > 0 && visibleTasks.length === 0,
         };
     }, [params]);
 }
