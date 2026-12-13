@@ -74,15 +74,28 @@ def test_task_comments_activity_and_permissions():
 
         updated = client.patch(
             f"/api/v1/tasks/{task['id']}",
-            json={"title": "Updated", "status": "In Progress", "due": "Tomorrow"},
+            json={"title": "Updated", "status": "In Progress", "due": "Tomorrow", "assignee_id": member["id"], "assignee": member["display_name"]},
             headers=owner_headers,
         )
         assert updated.status_code == 200
 
         timeline = client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()
-        assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated"]
-        assert {activity["field"] for activity in timeline["activities"][1:]} == {"title", "status", "due"}
+        assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated", "updated"]
+        assert {activity["field"] for activity in timeline["activities"][1:]} == {"title", "status", "due", "assignee"}
         assert timeline["comments"][0]["content"] == "edited update"
+
+        owner_notifications = client.get("/api/v1/notifications", headers=owner_headers).json()
+        member_notifications = client.get("/api/v1/notifications", headers=member_headers).json()
+        assert owner_notifications["unread_count"] == 1
+        assert owner_notifications["items"][0]["kind"] == "commented"
+        assert member_notifications["unread_count"] == 1
+        assignment = member_notifications["items"][0]
+        assert assignment["kind"] == "assigned"
+        assert assignment["task_id"] == task["id"]
+        assert client.patch(f"/api/v1/notifications/{assignment['id']}/read", headers=owner_headers).status_code == 404
+        assert client.patch(f"/api/v1/notifications/{assignment['id']}/read", headers=member_headers).json()["read_at"] is not None
+        assert client.post("/api/v1/notifications/read-all", headers=owner_headers).status_code == 200
+        assert client.get("/api/v1/notifications", headers=owner_headers).json()["unread_count"] == 0
 
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=owner_headers).status_code == 403
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=member_headers).status_code == 200

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.v1.endpoints.auth import get_current_user
 from app.db import get_db
 from app.models.user import User
-from app.repositories import db_store, task_collaboration
+from app.repositories import db_store, notifications as notification_store, task_collaboration
 from app.schemas.task import Task, TaskCreate, TaskUpdate
 from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
 
@@ -77,6 +77,17 @@ def create_task(
     require_project_space_role(db, payload.project_id, current_user.id, SPACE_WRITE_ROLES)
     task = db_store.create_task(db, payload, creator_id=current_user.id)
     task_collaboration.add_activity(db, task.id, current_user.id, "created")
+    if task.assignee_id is not None:
+        notification_store.create(
+            db,
+            user_id=task.assignee_id,
+            actor_id=current_user.id,
+            task_id=task.id,
+            project_id=task.project_id,
+            space_id=db_store.get_project_space_id(db, task.project_id),
+            kind="assigned",
+            message=f"'{task.title}' 작업이 배정되었습니다.",
+        )
     db.commit()
     return task
 
@@ -116,6 +127,17 @@ def update_task(
                 old_value=old_value,
                 new_value=new_value,
             )
+    if previous.assignee_id != task.assignee_id and task.assignee_id is not None:
+        notification_store.create(
+            db,
+            user_id=task.assignee_id,
+            actor_id=current_user.id,
+            task_id=task.id,
+            project_id=task.project_id,
+            space_id=db_store.get_project_space_id(db, task.project_id),
+            kind="assigned",
+            message=f"'{task.title}' 작업이 배정되었습니다.",
+        )
     db.commit()
     return task
 
@@ -141,7 +163,22 @@ def create_task_comment(
     current_user: User = Depends(get_current_user),
 ) -> TaskCommentRead:
     require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
-    return task_collaboration.create_comment(db, task_id, current_user.id, payload)
+    task = db_store.get_task(db, task_id)
+    comment = task_collaboration.create_comment(db, task_id, current_user.id, payload)
+    recipients = {task.creator_id, task.assignee_id} - {None, current_user.id}
+    for recipient_id in recipients:
+        notification_store.create(
+            db,
+            user_id=recipient_id,
+            actor_id=current_user.id,
+            task_id=task_id,
+            project_id=task.project_id,
+            space_id=db_store.get_project_space_id(db, task.project_id),
+            kind="commented",
+            message=f"'{task.title}' 작업에 댓글이 등록되었습니다.",
+        )
+    db.commit()
+    return comment
 
 
 @router.put("/comments/{comment_id}", response_model=TaskCommentRead)

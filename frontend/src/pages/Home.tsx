@@ -16,10 +16,11 @@ import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import TaskCollaboration from "../features/workspace/components/TaskCollaboration";
 import TaskFilterBar from "../features/workspace/components/TaskFilterBar";
+import NotificationCenter from "../features/workspace/components/NotificationCenter";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
-import type { Task, TaskFilters, ViewMode } from "../features/workspace/types";
+import type { Notification, Task, TaskFilters, ViewMode } from "../features/workspace/types";
 import { getDueState } from "../features/workspace/utils";
 import "./Home.css";
 
@@ -131,6 +132,13 @@ export default function Home({ user, onLogout }: Props) {
 
     const closeTaskDetail = () => {
         setSelectedTaskId(null);
+    };
+
+    const openNotificationTask = (notification: Notification) => {
+        setViewMode("home");
+        setActiveSpaceId(notification.space_id);
+        setActiveProjectId(notification.project_id);
+        setSelectedTaskId(notification.task_id);
     };
 
     return (
@@ -348,6 +356,7 @@ export default function Home({ user, onLogout }: Props) {
                     </div>
 
                     <div className="topRight">
+                        <NotificationCenter user={user} onOpenTask={openNotificationTask} />
                         <div className="searchWrap">
                             <input
                                 className="searchInput"

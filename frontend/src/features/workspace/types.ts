@@ -107,6 +107,20 @@ export type TaskActivity = {
 
 export type TaskTimeline = { comments: TaskComment[]; activities: TaskActivity[] };
 
+export type Notification = {
+    id: number;
+    task_id: number;
+    project_id: number;
+    space_id: number;
+    kind: "assigned" | "commented";
+    message: string;
+    actor: CollaborationUser;
+    read_at?: string | null;
+    created_at: string;
+};
+
+export type NotificationPage = { items: Notification[]; unread_count: number };
+
 export type ProjectForm = { name: string; emoji: string; description: string };
 export type SpaceForm = { name: string; description: string };
 export type MemberForm = { email: string; role: SpaceMemberRole };
