@@ -19,7 +19,7 @@ export type Project = {
 };
 
 export type TaskStatus = "Todo" | "In Progress" | "Done";
-export type ViewMode = "home" | "my-tasks" | "inbox" | "reporting";
+export type ViewMode = "home" | "my-tasks" | "inbox" | "reporting" | "calendar";
 export type DueState = "overdue" | "soon" | "later" | "none";
 export type TaskStatusFilter = "all" | TaskStatus;
 export type TaskAssigneeFilter = "all" | "me" | "assigned" | "unassigned";

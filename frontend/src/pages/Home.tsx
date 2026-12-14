@@ -17,11 +17,12 @@ import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import TaskCollaboration from "../features/workspace/components/TaskCollaboration";
 import TaskFilterBar from "../features/workspace/components/TaskFilterBar";
 import NotificationCenter from "../features/workspace/components/NotificationCenter";
+import CalendarView from "../features/workspace/components/CalendarView";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
 import type { Notification, Task, TaskFilters, ViewMode } from "../features/workspace/types";
-import { getDueState } from "../features/workspace/utils";
+import { getDueState, parseDueDate } from "../features/workspace/utils";
 import "./Home.css";
 
 type Props = {
@@ -246,6 +247,12 @@ export default function Home({ user, onLogout }: Props) {
                         <UiIcon name="inbox" />받은함
                     </button>
                     <button
+                        className={`sbNavItem ${viewMode === "calendar" ? "sbNavItemActive" : ""}`}
+                        onClick={() => requireAuth(() => setViewMode("calendar"))}
+                    >
+                        <UiIcon name="calendar" />캘린더
+                    </button>
+                    <button
                         className={`sbNavItem ${viewMode === "reporting" ? "sbNavItemActive" : ""}`}
                         onClick={() => requireAuth(() => setViewMode("reporting"))}
                     >
@@ -346,6 +353,8 @@ export default function Home({ user, onLogout }: Props) {
                             <span className="crumbStrong">
                                 {viewMode === "inbox"
                                     ? "받은함"
+                                    : viewMode === "calendar"
+                                      ? "캘린더"
                                     : viewMode === "reporting"
                                       ? "리포트"
                                       : viewMode === "my-tasks"
@@ -392,6 +401,8 @@ export default function Home({ user, onLogout }: Props) {
                         <h1>
                             {viewMode === "inbox"
                                 ? "받은함"
+                                : viewMode === "calendar"
+                                  ? "캘린더"
                                 : viewMode === "reporting"
                                   ? "리포트"
                                   : viewMode === "my-tasks"
@@ -401,6 +412,8 @@ export default function Home({ user, onLogout }: Props) {
                         <p>
                             {viewMode === "inbox"
                                 ? "내게 배정된 작업 중 지금 확인할 항목을 모아 보여줍니다."
+                                : viewMode === "calendar"
+                                  ? "현재 스페이스의 작업을 마감일 기준으로 확인합니다."
                                 : viewMode === "reporting"
                                   ? "프로젝트와 작업 진행 상황을 현재 데이터 기준으로 집계합니다."
                                   : viewMode === "my-tasks"
@@ -410,6 +423,8 @@ export default function Home({ user, onLogout }: Props) {
                         <div className="boardSummary">
                             {viewMode === "inbox"
                                 ? `확인할 작업 ${inboxTasks.length}개 · 마감 주의 ${inboxDueTasks.length}개`
+                                : viewMode === "calendar"
+                                  ? `캘린더 작업 ${visibleTasks.filter((task) => Boolean(parseDueDate(task.due))).length}개 · 전체 ${visibleTasks.length}개`
                                 : viewMode === "reporting"
                                   ? `전체 ${reportingTotalCount}개 · 완료율 ${reportingCompletionRate}% · 마감 주의 ${reportingDueRiskCount}개`
                                   : isFiltering
@@ -533,7 +548,11 @@ export default function Home({ user, onLogout }: Props) {
                         />
                     ) : null}
 
-                    {!loading && viewMode !== "inbox" && viewMode !== "reporting" && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
+                    {viewMode === "calendar" && !loading && !loadError && !hasNoSpaces && !hasNoProjects && !showSearchEmpty ? (
+                        <CalendarView tasks={visibleTasks} getProjectName={getProjectName} onOpenTask={openTaskDetail} />
+                    ) : null}
+
+                    {!loading && !["inbox", "reporting", "calendar"].includes(viewMode) && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
                     <div className="kanban" aria-describedby="kanban-keyboard-help">
                         <p id="kanban-keyboard-help" className="srOnly">
                             작업 카드에서 Enter 또는 Space 키로 상세를 열고, 왼쪽·오른쪽 화살표 키로 상태를 변경할 수 있습니다.

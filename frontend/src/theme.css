@@ -534,6 +534,82 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 }
 .filterResetBtn span { display: inline-grid; place-items: center; min-width: 19px; height: 19px; margin-left: 4px; border-radius: 999px; background: var(--color-brand-soft); }
 
+.calendarView { max-width: 1120px; }
+.calendarToolbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin: 8px 0 14px; }
+.calendarToolbar h2 { margin: 3px 0 4px; color: var(--color-heading); font-size: 24px; }
+.calendarToolbar p { margin: 0; color: var(--color-muted); font-size: 13px; }
+.calendarEyebrow { color: var(--color-brand-strong); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.calendarControls { display: flex; gap: 6px; }
+.calendarControls button {
+  min-width: 36px;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--color-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+.calendarControls button:first-child, .calendarControls button:last-child { font-size: 20px; }
+.calendarSummary { display: flex; gap: 8px; margin-bottom: 10px; color: var(--color-muted); font-size: 11px; }
+.calendarSummary span { padding: 5px 8px; border-radius: 999px; background: #f3f4f6; }
+.calendarScroller { overflow-x: auto; padding-bottom: 8px; }
+.calendarCanvas { min-width: 840px; }
+.calendarWeekdays, .calendarGrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendarWeekdays {
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: #f8fafc;
+}
+.calendarWeekdays span { padding: 8px; color: var(--color-muted); font-size: 11px; font-weight: 700; text-align: center; }
+.calendarWeekdays span:first-child { color: #dc2626; }
+.calendarWeekdays span:last-child { color: #2563eb; }
+.calendarGrid { border-top: 1px solid var(--color-border); border-left: 1px solid var(--color-border); }
+.calendarDay {
+  min-height: 128px;
+  padding: 7px;
+  border-right: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  background: white;
+}
+.calendarDay > time {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 5px;
+  border-radius: 50%;
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.calendarDayMuted { background: #fafafa; }
+.calendarDayMuted > time { color: #c4c8cf; }
+.calendarDayToday > time { background: var(--color-brand); color: white; }
+.calendarTasks { display: grid; gap: 4px; }
+.calendarTask {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  padding: 5px 6px;
+  border: 0;
+  border-left: 3px solid #94a3b8;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+}
+.calendarTask:hover { filter: brightness(.97); }
+.calendarTask span, .calendarTask small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendarTask span { font-size: 10px; font-weight: 700; }
+.calendarTask small { color: var(--color-muted); font-size: 9px; }
+.calendarTask-InProgress { border-left-color: #f59e0b; background: #fffbeb; }
+.calendarTask-Done { border-left-color: #22c55e; background: #f0fdf4; }
+.calendarTask.due-overdue { border-left-color: #dc2626; background: #fef2f2; }
+.calendarMore { padding-left: 7px; color: var(--color-brand-strong); font-size: 10px; font-weight: 700; }
+
 .kanban { gap: 16px; padding: 0 2px 18px; }
 .col {
   width: 296px;
@@ -677,6 +753,8 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   .taskFilterBar { align-items: stretch; }
   .taskFilterBar label { flex: 1 1 42%; }
   .taskFilterBar select { width: 100%; min-width: 0; }
+  .calendarToolbar { align-items: stretch; flex-direction: column; }
+  .calendarControls { align-self: flex-end; }
   .taskActions { opacity: 1; }
   .workspaceEmptyPanel { grid-template-columns: 1fr; gap: 24px; min-height: 0; padding: 24px; }
   .workspaceEmptyGuide { width: 100%; }

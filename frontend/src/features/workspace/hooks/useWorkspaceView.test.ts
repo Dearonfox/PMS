@@ -145,4 +145,14 @@ describe("워크스페이스 역할 권한", () => {
         expect(result.current.visibleTasks.map((task) => task.title)).toEqual(["가 작업", "나 작업"]);
         expect(tasks.map((task) => task.title)).toEqual(["나 작업", "가 작업"]);
     });
+
+    it("캘린더 화면에서는 현재 Space의 모든 프로젝트 작업을 표시한다", () => {
+        const { result } = renderHook(() => useWorkspaceView({
+            ...baseParams,
+            viewMode: "calendar",
+            spaceMembers: [],
+        }));
+
+        expect(result.current.visibleTasks.map((task) => task.id)).toEqual([1, 2]);
+    });
 });

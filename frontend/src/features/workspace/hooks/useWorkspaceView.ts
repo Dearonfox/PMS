@@ -43,7 +43,7 @@ export default function useWorkspaceView(params: Params) {
         };
         const scopedTasks = tasks.filter((task) => {
             if (viewMode === "my-tasks" || viewMode === "inbox") return backendUserId !== null && isTaskAssignedToCurrentUser(task);
-            if (viewMode === "reporting") return true;
+            if (viewMode === "reporting" || viewMode === "calendar") return true;
             return task.projectId === activeProject?.id;
         });
         const visibleTasks = scopedTasks
@@ -125,7 +125,7 @@ export default function useWorkspaceView(params: Params) {
             hasNoSpaces: !loading && !loadError && spaces.length === 0,
             hasNoProjects: !loading && !loadError && spaces.length > 0 && projects.length === 0,
             showSearchEmpty: !loading && !loadError && isFiltering && visibleTasks.length === 0,
-            showBoardEmpty: !loading && !loadError && !isFiltering && viewMode !== "inbox" && viewMode !== "reporting" && projects.length > 0 && visibleTasks.length === 0,
+            showBoardEmpty: !loading && !loadError && !isFiltering && !["inbox", "reporting", "calendar"].includes(viewMode) && projects.length > 0 && visibleTasks.length === 0,
         };
     }, [params]);
 }
