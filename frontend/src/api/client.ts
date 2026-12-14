@@ -56,7 +56,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     const headers = new Headers(customHeaders);
     const token = auth ? window.localStorage.getItem(ACCESS_TOKEN_KEY) : null;
 
-    if (requestOptions.body && !headers.has("Content-Type")) {
+    if (requestOptions.body && !(requestOptions.body instanceof FormData) && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");
     }
     if (token && !headers.has("Authorization")) {
@@ -78,6 +78,30 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     }
 
     return payload as T;
+}
+
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string | null }> {
+    const headers = new Headers();
+    const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, { headers });
+    } catch (error) {
+        throw new ApiError(0, "파일을 다운로드할 수 없습니다.", error);
+    }
+    if (!response.ok) {
+        const payload = await parseResponseBody(response);
+        if (response.status === 401) expireSession();
+        throw new ApiError(response.status, getErrorMessage(response.status, (payload ?? {}) as ErrorPayload), payload);
+    }
+
+    const disposition = response.headers.get("content-disposition") ?? "";
+    const encodedName = disposition.match(/filename\*=utf-8''([^;]+)/i)?.[1];
+    const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1];
+    const filename = encodedName ? decodeURIComponent(encodedName) : plainName ?? null;
+    return { blob: await response.blob(), filename };
 }
 
 export const errorMessage = (error: unknown, fallback = "서버 요청에 실패했습니다.") =>

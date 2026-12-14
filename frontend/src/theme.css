@@ -258,6 +258,41 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .modalHeader h2, .detailHeader h2 { color: var(--color-heading); }
 .modalField span, .detailField dt { color: var(--color-muted); }
 .detailField dd { color: var(--color-text); }
+.attachmentSection { padding: 14px; }
+.attachmentHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.attachmentHeader > div { display: flex; align-items: center; gap: 7px; }
+.attachmentHeader h3 { margin: 0; color: var(--color-heading); font-size: 14px; }
+.attachmentHeader span { color: var(--color-muted); font-size: 11px; }
+.attachmentHeader > button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--color-brand-strong);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.attachmentHint { margin: 7px 0 12px !important; padding: 0 !important; border: 0 !important; color: var(--color-muted) !important; font-size: 10px; }
+.attachmentList { display: grid; gap: 7px; }
+.attachmentItem {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #f9fafb;
+}
+.attachmentIcon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: var(--color-brand-soft); color: var(--color-brand-strong); font-weight: 800; }
+.attachmentItem > div:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
+.attachmentItem strong { overflow: hidden; color: var(--color-heading); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.attachmentItem div > span { color: var(--color-muted); font-size: 9px; }
+.attachmentActions { display: flex; gap: 5px; }
+.attachmentActions button { border: 0; background: transparent; color: var(--color-brand-strong); padding: 3px; font-size: 10px; cursor: pointer; }
+.attachmentActions button:last-child { color: var(--color-danger); }
 
 /* Authentication */
 .loginPage {

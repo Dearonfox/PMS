@@ -97,6 +97,33 @@ def test_task_comments_activity_and_permissions():
         assert client.post("/api/v1/notifications/read-all", headers=owner_headers).status_code == 200
         assert client.get("/api/v1/notifications", headers=owner_headers).json()["unread_count"] == 0
 
+        assert client.post(
+            f"/api/v1/tasks/{task['id']}/attachments",
+            files={"file": ("viewer.txt", b"no", "text/plain")},
+            headers=viewer_headers,
+        ).status_code == 403
+        assert client.post(
+            f"/api/v1/tasks/{task['id']}/attachments",
+            files={"file": ("script.exe", b"no", "application/octet-stream")},
+            headers=member_headers,
+        ).status_code == 415
+        upload = client.post(
+            f"/api/v1/tasks/{task['id']}/attachments",
+            files={"file": ("notes.txt", b"attachment body", "text/plain")},
+            headers=member_headers,
+        )
+        assert upload.status_code == 201
+        attachment = upload.json()
+        assert attachment["original_name"] == "notes.txt"
+        assert attachment["uploader"]["id"] == member["id"]
+        assert client.get(f"/api/v1/tasks/{task['id']}/attachments", headers=viewer_headers).json()[0]["id"] == attachment["id"]
+        download = client.get(f"/api/v1/tasks/attachments/{attachment['id']}/download", headers=viewer_headers)
+        assert download.status_code == 200
+        assert download.content == b"attachment body"
+        assert client.delete(f"/api/v1/tasks/attachments/{attachment['id']}", headers=viewer_headers).status_code == 403
+        assert client.delete(f"/api/v1/tasks/attachments/{attachment['id']}", headers=owner_headers).status_code == 200
+        assert client.get(f"/api/v1/tasks/{task['id']}/attachments", headers=member_headers).json() == []
+
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=owner_headers).status_code == 403
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=member_headers).status_code == 200
         assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()["comments"] == []

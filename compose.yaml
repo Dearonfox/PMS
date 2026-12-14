@@ -21,6 +21,9 @@ services:
       DATABASE_URL: mysql+pymysql://pms:pms@db:3306/pms
       JWT_SECRET_KEY: local-docker-secret-change-for-production
       ACCESS_TOKEN_EXPIRE_MINUTES: "60"
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - pms_uploads:/app/uploads
     ports:
       - "8000:8000"
     depends_on:
@@ -39,3 +42,4 @@ services:
 
 volumes:
   pms_mysql_data:
+  pms_uploads:

@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.v1.endpoints.auth import get_current_user
 from app.db import get_db
 from app.models.user import User
-from app.repositories import db_store, notifications as notification_store, task_collaboration
+from app.repositories import db_store, notifications as notification_store, task_attachments, task_collaboration
 from app.schemas.task import Task, TaskCreate, TaskUpdate
 from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
+from app.schemas.task_attachment import TaskAttachmentRead
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 SPACE_READ_ROLES = {"admin", "member", "viewer"}
@@ -155,6 +157,71 @@ def get_task_timeline(
     )
 
 
+@router.get("/{task_id}/attachments", response_model=list[TaskAttachmentRead])
+def list_task_attachments(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[TaskAttachmentRead]:
+    require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
+    return task_attachments.list_for_task(db, task_id)
+
+
+@router.post("/{task_id}/attachments", response_model=TaskAttachmentRead, status_code=status.HTTP_201_CREATED)
+async def upload_task_attachment(
+    task_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskAttachmentRead:
+    require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
+    try:
+        return await task_attachments.save(db, task_id, current_user.id, file)
+    except task_attachments.AttachmentValidationError as error:
+        message = str(error)
+        if "10 MB" in message:
+            code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+        elif "Unsupported" in message:
+            code = status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+        else:
+            code = status.HTTP_422_UNPROCESSABLE_ENTITY
+        raise HTTPException(status_code=code, detail=message) from None
+
+
+@router.get("/attachments/{attachment_id}/download")
+def download_task_attachment(
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    attachment = task_attachments.get(db, attachment_id)
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    require_task_space_role(db, attachment.task_id, current_user.id, SPACE_READ_ROLES)
+    path = task_attachments.file_path(attachment)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Attachment file not found")
+    return FileResponse(path, media_type=attachment.content_type, filename=attachment.original_name)
+
+
+@router.delete("/attachments/{attachment_id}")
+def delete_task_attachment(
+    attachment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, bool]:
+    attachment = task_attachments.get(db, attachment_id)
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    require_task_space_role(db, attachment.task_id, current_user.id, SPACE_READ_ROLES)
+    space_id = db_store.get_task_space_id(db, attachment.task_id)
+    is_admin = db_store.has_space_role(db, space_id, current_user.id, {"admin"})
+    if attachment.uploader_id != current_user.id and not is_admin:
+        raise HTTPException(status_code=403, detail="Only the uploader or an admin can delete this attachment")
+    task_attachments.delete(db, attachment)
+    return {"deleted": True}
+
+
 @router.post("/{task_id}/comments", response_model=TaskCommentRead, status_code=status.HTTP_201_CREATED)
 def create_task_comment(
     task_id: int,
@@ -220,7 +287,10 @@ def delete_task(
     current_user: User = Depends(get_current_user),
 ) -> dict[str, bool]:
     require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
+    attachment_paths = task_attachments.paths_for_task(db, task_id)
     deleted = db_store.delete_task(db, task_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Task not found")
+    for path in attachment_paths:
+        path.unlink(missing_ok=True)
     return {"deleted": True}

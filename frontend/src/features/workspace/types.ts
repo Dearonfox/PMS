@@ -107,6 +107,16 @@ export type TaskActivity = {
 
 export type TaskTimeline = { comments: TaskComment[]; activities: TaskActivity[] };
 
+export type TaskAttachment = {
+    id: number;
+    task_id: number;
+    original_name: string;
+    content_type: string;
+    size: number;
+    uploader: CollaborationUser;
+    created_at: string;
+};
+
 export type Notification = {
     id: number;
     task_id: number;
