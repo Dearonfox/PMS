@@ -117,6 +117,16 @@ export type TaskAttachment = {
     created_at: string;
 };
 
+export type TaskChecklistItem = {
+    id: number;
+    task_id: number;
+    title: string;
+    is_completed: boolean;
+    position: number;
+    created_at: string;
+    updated_at: string;
+};
+
 export type Notification = {
     id: number;
     task_id: number;

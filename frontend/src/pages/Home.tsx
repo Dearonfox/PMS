@@ -19,6 +19,7 @@ import TaskFilterBar from "../features/workspace/components/TaskFilterBar";
 import NotificationCenter from "../features/workspace/components/NotificationCenter";
 import CalendarView from "../features/workspace/components/CalendarView";
 import TaskAttachments from "../features/workspace/components/TaskAttachments";
+import TaskChecklist from "../features/workspace/components/TaskChecklist";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
 import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
@@ -722,6 +723,7 @@ export default function Home({ user, onLogout }: Props) {
                         <p>{selectedTask.description || "아직 설명이 없습니다."}</p>
                     </section>
 
+                    <TaskChecklist task={selectedTask} canWrite={canWriteTasks} />
                     <TaskAttachments task={selectedTask} user={user} canWrite={canWriteTasks} canManage={canManageSpace} />
                     <TaskCollaboration task={selectedTask} user={user} canWrite={canWriteTasks} members={spaceMembers} />
                 </aside>

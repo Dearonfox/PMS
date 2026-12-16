@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 from app.api.v1.endpoints.auth import get_current_user
 from app.db import get_db
 from app.models.user import User
-from app.repositories import db_store, notifications as notification_store, task_attachments, task_collaboration
+from app.repositories import db_store, notifications as notification_store, task_attachments, task_checklist, task_collaboration
 from app.schemas.task import Task, TaskCreate, TaskUpdate
 from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
 from app.schemas.task_attachment import TaskAttachmentRead
+from app.schemas.task_checklist import TaskChecklistCreate, TaskChecklistRead, TaskChecklistUpdate
 from app.schemas.space import SpaceMember
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -180,6 +181,59 @@ def list_task_attachments(
 ) -> list[TaskAttachmentRead]:
     require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
     return task_attachments.list_for_task(db, task_id)
+
+
+@router.get("/{task_id}/checklist", response_model=list[TaskChecklistRead])
+def list_task_checklist(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[TaskChecklistRead]:
+    require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
+    return task_checklist.list_for_task(db, task_id)
+
+
+@router.post("/{task_id}/checklist", response_model=TaskChecklistRead, status_code=status.HTTP_201_CREATED)
+def create_task_checklist_item(
+    task_id: int,
+    payload: TaskChecklistCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskChecklistRead:
+    require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
+    item = task_checklist.create(db, task_id, payload)
+    db.commit()
+    return item
+
+
+@router.patch("/checklist/{item_id}", response_model=TaskChecklistRead)
+def update_task_checklist_item(
+    item_id: int,
+    payload: TaskChecklistUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskChecklistRead:
+    item = task_checklist.get(db, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Checklist item not found")
+    require_task_space_role(db, item.task_id, current_user.id, SPACE_WRITE_ROLES)
+    updated = task_checklist.update(db, item, payload)
+    db.commit()
+    return updated
+
+
+@router.delete("/checklist/{item_id}")
+def delete_task_checklist_item(
+    item_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, bool]:
+    item = task_checklist.get(db, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Checklist item not found")
+    require_task_space_role(db, item.task_id, current_user.id, SPACE_WRITE_ROLES)
+    task_checklist.delete(db, item)
+    return {"deleted": True}
 
 
 @router.post("/{task_id}/attachments", response_model=TaskAttachmentRead, status_code=status.HTTP_201_CREATED)

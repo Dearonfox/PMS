@@ -127,6 +127,28 @@ def test_task_comments_activity_and_permissions():
         assert client.delete(f"/api/v1/tasks/attachments/{attachment['id']}", headers=owner_headers).status_code == 200
         assert client.get(f"/api/v1/tasks/{task['id']}/attachments", headers=member_headers).json() == []
 
+        assert client.post(
+            f"/api/v1/tasks/{task['id']}/checklist", json={"title": "viewer item"}, headers=viewer_headers,
+        ).status_code == 403
+        checklist_response = client.post(
+            f"/api/v1/tasks/{task['id']}/checklist", json={"title": "  API 연결  "}, headers=member_headers,
+        )
+        assert checklist_response.status_code == 201
+        checklist_item = checklist_response.json()
+        assert checklist_item["title"] == "API 연결"
+        assert checklist_item["is_completed"] is False
+        assert client.get(f"/api/v1/tasks/{task['id']}/checklist", headers=viewer_headers).json()[0]["id"] == checklist_item["id"]
+        assert client.patch(
+            f"/api/v1/tasks/checklist/{checklist_item['id']}", json={"is_completed": True}, headers=viewer_headers,
+        ).status_code == 403
+        completed = client.patch(
+            f"/api/v1/tasks/checklist/{checklist_item['id']}", json={"is_completed": True}, headers=owner_headers,
+        )
+        assert completed.status_code == 200
+        assert completed.json()["is_completed"] is True
+        assert client.delete(f"/api/v1/tasks/checklist/{checklist_item['id']}", headers=member_headers).status_code == 200
+        assert client.get(f"/api/v1/tasks/{task['id']}/checklist", headers=viewer_headers).json() == []
+
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=owner_headers).status_code == 403
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=member_headers).status_code == 200
         assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()["comments"] == []
