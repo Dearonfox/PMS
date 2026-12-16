@@ -1,3 +1,5 @@
+import re
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -9,10 +11,23 @@ from app.repositories import db_store, notifications as notification_store, task
 from app.schemas.task import Task, TaskCreate, TaskUpdate
 from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
 from app.schemas.task_attachment import TaskAttachmentRead
+from app.schemas.space import SpaceMember
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 SPACE_READ_ROLES = {"admin", "member", "viewer"}
 SPACE_WRITE_ROLES = {"admin", "member"}
+
+
+def mentioned_user_ids(content: str, members: list[SpaceMember]) -> set[int]:
+    def includes_mention(value: str) -> bool:
+        pattern = rf"(?<![\w@])@{re.escape(value)}(?=$|[\s,.;:!?])"
+        return re.search(pattern, content, re.IGNORECASE) is not None
+
+    return {
+        member.user_id
+        for member in members
+        if includes_mention(member.display_name) or includes_mention(member.email)
+    }
 
 
 def require_space_role(db: Session, space_id: int, user_id: int, allowed_roles: set[str]) -> None:
@@ -232,7 +247,20 @@ def create_task_comment(
     require_task_space_role(db, task_id, current_user.id, SPACE_WRITE_ROLES)
     task = db_store.get_task(db, task_id)
     comment = task_collaboration.create_comment(db, task_id, current_user.id, payload)
-    recipients = {task.creator_id, task.assignee_id} - {None, current_user.id}
+    space_id = db_store.get_project_space_id(db, task.project_id)
+    mentions = mentioned_user_ids(payload.content, db_store.list_space_members(db, space_id)) - {current_user.id}
+    for mentioned_id in mentions:
+        notification_store.create(
+            db,
+            user_id=mentioned_id,
+            actor_id=current_user.id,
+            task_id=task_id,
+            project_id=task.project_id,
+            space_id=space_id,
+            kind="mentioned",
+            message=f"'{task.title}' 작업 댓글에서 회원님을 멘션했습니다.",
+        )
+    recipients = {task.creator_id, task.assignee_id} - {None, current_user.id} - mentions
     for recipient_id in recipients:
         notification_store.create(
             db,
@@ -240,7 +268,7 @@ def create_task_comment(
             actor_id=current_user.id,
             task_id=task_id,
             project_id=task.project_id,
-            space_id=db_store.get_project_space_id(db, task.project_id),
+            space_id=space_id,
             kind="commented",
             message=f"'{task.title}' 작업에 댓글이 등록되었습니다.",
         )

@@ -56,11 +56,11 @@ def test_task_comments_activity_and_permissions():
         ).status_code == 403
 
         comment_response = client.post(
-            f"/api/v1/tasks/{task['id']}/comments", json={"content": " first update "}, headers=member_headers,
+            f"/api/v1/tasks/{task['id']}/comments", json={"content": " @viewer first update "}, headers=member_headers,
         )
         assert comment_response.status_code == 201
         comment = comment_response.json()
-        assert comment["content"] == "first update"
+        assert comment["content"] == "@viewer first update"
         assert comment["author"]["id"] == member["id"]
 
         assert client.put(
@@ -86,9 +86,12 @@ def test_task_comments_activity_and_permissions():
 
         owner_notifications = client.get("/api/v1/notifications", headers=owner_headers).json()
         member_notifications = client.get("/api/v1/notifications", headers=member_headers).json()
+        viewer_notifications = client.get("/api/v1/notifications", headers=viewer_headers).json()
         assert owner_notifications["unread_count"] == 1
         assert owner_notifications["items"][0]["kind"] == "commented"
         assert member_notifications["unread_count"] == 1
+        assert viewer_notifications["unread_count"] == 1
+        assert viewer_notifications["items"][0]["kind"] == "mentioned"
         assignment = member_notifications["items"][0]
         assert assignment["kind"] == "assigned"
         assert assignment["task_id"] == task["id"]

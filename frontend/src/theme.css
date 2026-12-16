@@ -293,6 +293,30 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .attachmentActions { display: flex; gap: 5px; }
 .attachmentActions button { border: 0; background: transparent; color: var(--color-brand-strong); padding: 3px; font-size: 10px; cursor: pointer; }
 .attachmentActions button:last-child { color: var(--color-danger); }
+.mentionSuggestions {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: white;
+  box-shadow: var(--shadow-popover);
+}
+.mentionSuggestions button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid #f0f1f3;
+  background: white;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+}
+.mentionSuggestions button:last-child { border-bottom: 0; }
+.mentionSuggestions button:hover, .mentionSuggestions button:focus-visible { background: var(--color-brand-soft); }
+.mentionSuggestions strong { color: var(--color-brand-strong); font-size: 11px; }
+.mentionSuggestions span { overflow: hidden; color: var(--color-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Authentication */
 .loginPage {

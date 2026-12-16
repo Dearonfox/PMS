@@ -723,7 +723,7 @@ export default function Home({ user, onLogout }: Props) {
                     </section>
 
                     <TaskAttachments task={selectedTask} user={user} canWrite={canWriteTasks} canManage={canManageSpace} />
-                    <TaskCollaboration task={selectedTask} user={user} canWrite={canWriteTasks} />
+                    <TaskCollaboration task={selectedTask} user={user} canWrite={canWriteTasks} members={spaceMembers} />
                 </aside>
             ) : null}
 

@@ -64,4 +64,28 @@ describe("TaskCollaboration", () => {
         expect(await screen.findByText("읽기 권한으로 참여 중입니다.")).toBeInTheDocument();
         expect(screen.queryByLabelText("댓글 작성")).not.toBeInTheDocument();
     });
+
+    it("@ 입력 시 Space 멤버를 검색해 댓글에 멘션을 삽입한다", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ activities: [], comments: [] })));
+        render(
+            <TaskCollaboration
+                task={task}
+                user={user}
+                canWrite
+                members={[{
+                    spaceId: 1,
+                    userId: 2,
+                    email: "viewer@example.com",
+                    displayName: "뷰어",
+                    role: "viewer",
+                }]}
+            />,
+        );
+        await screen.findByText("아직 활동 기록이 없습니다.");
+
+        fireEvent.change(screen.getByLabelText("댓글 작성"), { target: { value: "확인 부탁 @뷰" } });
+        fireEvent.click(screen.getByRole("button", { name: /@뷰어/ }));
+
+        expect(screen.getByLabelText("댓글 작성")).toHaveValue("확인 부탁 @뷰어 ");
+    });
 });

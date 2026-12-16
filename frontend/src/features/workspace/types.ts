@@ -122,7 +122,7 @@ export type Notification = {
     task_id: number;
     project_id: number;
     space_id: number;
-    kind: "assigned" | "commented";
+    kind: "assigned" | "commented" | "mentioned";
     message: string;
     actor: CollaborationUser;
     read_at?: string | null;

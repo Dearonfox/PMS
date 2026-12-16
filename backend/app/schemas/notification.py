@@ -13,7 +13,7 @@ class NotificationRead(BaseModel):
     task_id: int
     project_id: int
     space_id: int
-    kind: Literal["assigned", "commented"]
+    kind: Literal["assigned", "commented", "mentioned"]
     message: str
     actor: CollaborationUser
     read_at: datetime | None

@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { AuthUser } from "../../../App";
 import { apiRequest } from "../../../api/client";
 import { showToast } from "../../../lib/toast";
-import type { Task, TaskActivity, TaskComment, TaskTimeline } from "../types";
+import type { SpaceMember, Task, TaskActivity, TaskComment, TaskTimeline } from "../types";
 
 type Props = {
     task: Task;
     user: AuthUser | null;
     canWrite: boolean;
+    members?: SpaceMember[];
 };
 
 const fieldLabels: Record<string, string> = {
@@ -30,7 +31,7 @@ const activityMessage = (activity: TaskActivity) => {
     return `${field}을(를) ${before} → ${after}(으)로 변경했습니다.`;
 };
 
-export default function TaskCollaboration({ task, user, canWrite }: Props) {
+export default function TaskCollaboration({ task, user, canWrite, members = [] }: Props) {
     const [timeline, setTimeline] = useState<TaskTimeline>({ comments: [], activities: [] });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -40,6 +41,15 @@ export default function TaskCollaboration({ task, user, canWrite }: Props) {
     const [editingContent, setEditingContent] = useState("");
 
     const refreshKey = `${task.id}:${task.title}:${task.status}:${task.assignee ?? ""}:${task.due ?? ""}`;
+    const mentionMatch = content.match(/(?:^|\s)@([^\s@]*)$/);
+    const mentionQuery = mentionMatch?.[1].toLocaleLowerCase("ko") ?? null;
+    const mentionSuggestions = mentionQuery === null ? [] : members
+        .filter((member) => member.userId !== user?.id)
+        .filter((member) =>
+            member.displayName.toLocaleLowerCase("ko").includes(mentionQuery)
+            || member.email.toLowerCase().includes(mentionQuery),
+        )
+        .slice(0, 5);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -77,6 +87,12 @@ export default function TaskCollaboration({ task, user, canWrite }: Props) {
             console.error(requestError);
             showToast("댓글을 작성하지 못했습니다.", "error");
         } finally { setBusy(false); }
+    };
+
+    const insertMention = (member: SpaceMember) => {
+        const mentionStart = content.lastIndexOf("@");
+        if (mentionStart < 0) return;
+        setContent(`${content.slice(0, mentionStart)}@${member.displayName} `);
     };
 
     const saveComment = async (commentId: number) => {
@@ -144,6 +160,15 @@ export default function TaskCollaboration({ task, user, canWrite }: Props) {
                 <form className="commentComposer" onSubmit={submitComment}>
                     <label htmlFor="task-comment">댓글 작성</label>
                     <textarea id="task-comment" value={content} onChange={(event) => setContent(event.target.value)} placeholder="진행 상황이나 의견을 남겨보세요." maxLength={2000} disabled={busy} />
+                    {mentionSuggestions.length ? (
+                        <div className="mentionSuggestions" aria-label="멘션할 멤버">
+                            {mentionSuggestions.map((member) => (
+                                <button key={member.userId} type="button" onClick={() => insertMention(member)}>
+                                    <strong>@{member.displayName}</strong><span>{member.email}</span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : null}
                     <button className="primaryBtn" type="submit" disabled={busy || !content.trim()}>{busy ? "처리 중..." : "댓글 등록"}</button>
                 </form>
             ) : <div className="timelineStatus">읽기 권한으로 참여 중입니다.</div>}
