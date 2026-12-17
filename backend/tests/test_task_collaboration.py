@@ -28,6 +28,8 @@ def test_task_comments_activity_and_permissions():
         member_headers = {"Authorization": f"Bearer {member_token}"}
         viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
 
+        assert client.get("/api/v1/notifications/stream").status_code == 401
+
         space = client.post("/api/v1/spaces", json={"name": f"Collaboration {suffix}"}, headers=owner_headers).json()
         for profile, role in [(member, "member"), (viewer, "viewer")]:
             response = client.post(

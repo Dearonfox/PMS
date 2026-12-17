@@ -104,5 +104,46 @@ export async function apiDownload(path: string): Promise<{ blob: Blob; filename:
     return { blob: await response.blob(), filename };
 }
 
+export async function apiEventStream<T>(
+    path: string,
+    options: { signal: AbortSignal; onEvent: (event: T) => void },
+): Promise<void> {
+    const headers = new Headers({ Accept: "text/event-stream" });
+    const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE_URL}${path}`, { headers, signal: options.signal });
+    } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") throw error;
+        throw new ApiError(0, "실시간 알림 서버에 연결할 수 없습니다.", error);
+    }
+    if (!response.ok) {
+        const payload = await parseResponseBody(response);
+        if (response.status === 401) expireSession();
+        throw new ApiError(response.status, getErrorMessage(response.status, (payload ?? {}) as ErrorPayload), payload);
+    }
+    if (!response.body) throw new ApiError(0, "실시간 알림 스트림을 열 수 없습니다.");
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+        const { done, value } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const blocks = buffer.split(/\r?\n\r?\n/);
+        buffer = blocks.pop() ?? "";
+        for (const block of blocks) {
+            const data = block.split(/\r?\n/)
+                .filter((line) => line.startsWith("data:"))
+                .map((line) => line.slice(5).trimStart())
+                .join("\n");
+            if (data) options.onEvent(JSON.parse(data) as T);
+        }
+        if (done) break;
+    }
+}
+
 export const errorMessage = (error: unknown, fallback = "서버 요청에 실패했습니다.") =>
     error instanceof Error ? error.message : fallback;

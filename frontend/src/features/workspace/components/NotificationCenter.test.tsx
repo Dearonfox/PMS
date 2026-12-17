@@ -66,4 +66,23 @@ describe("NotificationCenter", () => {
 
         await waitFor(() => expect(screen.getByRole("button", { name: "알림" })).toBeInTheDocument());
     });
+
+    it("실시간 스트림으로 새 알림 배지를 갱신한다", async () => {
+        const fetchMock = vi.fn().mockImplementation((_url: string, options?: RequestInit) => {
+            const headers = new Headers(options?.headers);
+            if (headers.get("Accept") === "text/event-stream") {
+                const page = { items: [item], unread_count: 1 };
+                return Promise.resolve(new Response(
+                    `event: notifications\ndata: ${JSON.stringify(page)}\n\n`,
+                    { headers: { "Content-Type": "text/event-stream" } },
+                ));
+            }
+            return Promise.resolve(jsonResponse({ items: [], unread_count: 0 }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+
+        render(<NotificationCenter user={user} onOpenTask={vi.fn()} />);
+
+        expect(await screen.findByRole("button", { name: "알림 1개 읽지 않음" })).toBeInTheDocument();
+    });
 });

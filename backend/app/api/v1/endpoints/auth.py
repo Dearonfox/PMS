@@ -13,10 +13,9 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
+def get_token_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-    db: Session = Depends(get_db),
-) -> User:
+) -> int:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -31,13 +30,18 @@ def get_current_user(
         )
 
     try:
-        user_id = int(payload["sub"])
+        return int(payload["sub"])
     except (KeyError, TypeError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token subject",
         ) from None
 
+
+def get_current_user(
+    user_id: int = Depends(get_token_user_id),
+    db: Session = Depends(get_db),
+) -> User:
     user = db.get(User, user_id)
     if user is None or not user.is_active:
         raise HTTPException(

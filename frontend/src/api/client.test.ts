@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ACCESS_TOKEN_KEY, AUTH_EXPIRED_EVENT, ApiError, apiDownload, apiRequest } from "./client";
+import { ACCESS_TOKEN_KEY, AUTH_EXPIRED_EVENT, ApiError, apiDownload, apiEventStream, apiRequest } from "./client";
 
 const jsonResponse = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -103,5 +103,23 @@ describe("apiRequest", () => {
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abortError));
 
         await expect(apiRequest("/tasks", { signal: AbortSignal.abort() })).rejects.toBe(abortError);
+    });
+
+    it("인증 헤더로 SSE 이벤트를 수신한다", async () => {
+        window.localStorage.setItem(ACCESS_TOKEN_KEY, "stream-token");
+        const page = { items: [], unread_count: 2 };
+        const fetchMock = vi.fn().mockResolvedValue(new Response(
+            `event: notifications\ndata: ${JSON.stringify(page)}\n\n`,
+            { headers: { "Content-Type": "text/event-stream" } },
+        ));
+        vi.stubGlobal("fetch", fetchMock);
+        const onEvent = vi.fn();
+
+        await apiEventStream("/notifications/stream", { signal: new AbortController().signal, onEvent });
+
+        expect(onEvent).toHaveBeenCalledWith(page);
+        const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
+        expect(headers.get("Authorization")).toBe("Bearer stream-token");
+        expect(headers.get("Accept")).toBe("text/event-stream");
     });
 });

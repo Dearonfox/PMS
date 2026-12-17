@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AuthUser } from "../../../App";
-import { apiRequest } from "../../../api/client";
+import { apiEventStream, apiRequest } from "../../../api/client";
 import { showToast } from "../../../lib/toast";
 import type { Notification, NotificationPage } from "../types";
 
@@ -20,6 +20,7 @@ export default function NotificationCenter({ user, onOpenTask }: Props) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [streamReady, setStreamReady] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
 
     const loadNotifications = useCallback(async () => {
@@ -43,10 +44,41 @@ export default function NotificationCenter({ user, onOpenTask }: Props) {
             setItems([]);
             setUnreadCount(0);
             setOpen(false);
+            setStreamReady(false);
             return;
         }
-        void loadNotifications();
+        setStreamReady(false);
+        void loadNotifications().finally(() => setStreamReady(true));
     }, [loadNotifications, user]);
+
+    useEffect(() => {
+        if (!user || !streamReady) return;
+        const controller = new AbortController();
+        let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+
+        const connect = async () => {
+            try {
+                await apiEventStream<NotificationPage>("/notifications/stream", {
+                    signal: controller.signal,
+                    onEvent: (page) => {
+                        setItems(page.items);
+                        setUnreadCount(page.unread_count);
+                        setError(null);
+                    },
+                });
+            } catch (streamError) {
+                if (controller.signal.aborted) return;
+                console.error(streamError);
+            }
+            if (!controller.signal.aborted) reconnectTimer = setTimeout(() => void connect(), 3000);
+        };
+
+        void connect();
+        return () => {
+            controller.abort();
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+        };
+    }, [streamReady, user]);
 
     useEffect(() => {
         if (!open) return;
