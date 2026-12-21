@@ -45,6 +45,8 @@ const apiTask = (overrides: Record<string, unknown> = {}) => ({
     due: null,
     description: "기존 설명",
     creator_id: user.id,
+    created_at: "2026-12-21T10:00:00",
+    updated_at: "2026-12-21T10:00:00",
     ...overrides,
 });
 

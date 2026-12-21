@@ -51,6 +51,8 @@ def test_task_comments_activity_and_permissions():
         )
         assert task_response.status_code == 201
         task = task_response.json()
+        assert task["created_at"]
+        assert task["updated_at"]
 
         assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).status_code == 200
         assert client.post(

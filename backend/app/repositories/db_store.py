@@ -84,6 +84,8 @@ def _to_task_schema(task: TaskModel) -> Task:
             "assignee_id": task.assignee_id,
             "description": task.description,
             "creator_id": task.creator_id,
+            "created_at": task.created_at,
+            "updated_at": task.updated_at,
         }
     )
 

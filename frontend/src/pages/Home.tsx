@@ -83,8 +83,8 @@ export default function Home({ user, onLogout }: Props) {
         activeSpace, activeProject, currentSpaceRoleLabel,
         canManageSpace, canManageProjects, canWriteTasks, selectedTask, selectedTaskProject,
         scopedTasks, visibleTasks, isFiltering, inboxTasks, inboxDueTasks, inboxRecentTasks, inboxDoneTasks,
-        getProjectName, reportingTasks, reportingTotalCount, reportingDoneCount, reportingTodoCount,
-        reportingInProgressCount, reportingDueRiskCount, reportingCompletionRate, topProjectReports,
+        getProjectName, reportingTasks, reportingTotalCount,
+        reportingDueRiskCount, reportingCompletionRate,
         hasNoSpaces, hasNoProjects, showSearchEmpty, showBoardEmpty,
     } = useWorkspaceView({
         spaces, projects, tasks, spaceMembers, activeSpaceId, activeProjectId, selectedTaskId,
@@ -540,13 +540,7 @@ export default function Home({ user, onLogout }: Props) {
                         <ReportingView
                             isSearching={isFiltering}
                             tasks={reportingTasks}
-                            totalCount={reportingTotalCount}
-                            todoCount={reportingTodoCount}
-                            inProgressCount={reportingInProgressCount}
-                            doneCount={reportingDoneCount}
-                            dueRiskCount={reportingDueRiskCount}
-                            completionRate={reportingCompletionRate}
-                            projectReports={topProjectReports}
+                            projects={projects}
                         />
                     ) : null}
 

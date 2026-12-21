@@ -43,6 +43,8 @@ export type Task = {
     assigneeId?: number | null;
     description?: string | null;
     creatorId: number;
+    createdAt?: string;
+    updatedAt?: string;
 };
 
 export type ApiSpace = { id: number; name: string; description?: string | null; creator_id: number };
@@ -73,6 +75,8 @@ export type ApiTask = {
     assignee_id?: number | null;
     description?: string | null;
     creator_id: number;
+    created_at: string;
+    updated_at: string;
 };
 
 export type TaskForm = {

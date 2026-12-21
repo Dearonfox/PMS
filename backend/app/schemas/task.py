@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -33,3 +34,5 @@ class TaskUpdate(BaseModel):
 class Task(TaskBase):
     id: int
     creator_id: int
+    created_at: datetime
+    updated_at: datetime

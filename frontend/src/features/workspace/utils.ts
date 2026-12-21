@@ -79,6 +79,8 @@ export const mapTask = (task: ApiTask): Task => ({
     assigneeId: task.assignee_id,
     description: task.description,
     creatorId: task.creator_id,
+    createdAt: task.created_at,
+    updatedAt: task.updated_at,
 });
 
 export function parseDueDate(due?: string | null): Date | null {
