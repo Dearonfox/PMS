@@ -153,6 +153,29 @@ def test_task_comments_activity_and_permissions():
         assert client.delete(f"/api/v1/tasks/checklist/{checklist_item['id']}", headers=member_headers).status_code == 200
         assert client.get(f"/api/v1/tasks/{task['id']}/checklist", headers=viewer_headers).json() == []
 
+        paging_task = client.post(
+            "/api/v1/tasks",
+            json={"project_id": project["id"], "title": "Paging comments", "status": "Todo"},
+            headers=owner_headers,
+        ).json()
+        for index in range(21):
+            assert client.post(
+                f"/api/v1/tasks/{paging_task['id']}/comments",
+                json={"content": f"comment {index + 1}"},
+                headers=member_headers,
+            ).status_code == 201
+        first_page = client.get(f"/api/v1/tasks/{paging_task['id']}/timeline", headers=viewer_headers).json()
+        assert len(first_page["comments"]) == 20
+        assert first_page["comments"][-1]["content"] == "comment 21"
+        assert first_page["comment_next_cursor"] is not None
+        older_page = client.get(
+            f"/api/v1/tasks/{paging_task['id']}/comments?limit=20&before_id={first_page['comment_next_cursor']}",
+            headers=viewer_headers,
+        ).json()
+        assert [item["content"] for item in older_page["items"]] == ["comment 1"]
+        assert older_page["next_cursor"] is None
+        assert client.delete(f"/api/v1/tasks/{paging_task['id']}", headers=owner_headers).status_code == 200
+
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=owner_headers).status_code == 403
         assert client.delete(f"/api/v1/tasks/comments/{comment['id']}", headers=member_headers).status_code == 200
         assert client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()["comments"] == []

@@ -334,6 +334,8 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .mentionSuggestions button:hover, .mentionSuggestions button:focus-visible { background: var(--color-brand-soft); }
 .mentionSuggestions strong { color: var(--color-brand-strong); font-size: 11px; }
 .mentionSuggestions span { overflow: hidden; color: var(--color-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.loadOlderComments { width: 100%; margin: 4px 0 10px; padding: 7px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: #f8fafc; color: var(--color-brand-strong); font-size: 11px; font-weight: 700; cursor: pointer; }
+.loadOlderComments:disabled { cursor: wait; opacity: .65; }
 
 /* Authentication */
 .loginPage {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { AuthUser } from "../../../App";
 import { apiRequest } from "../../../api/client";
 import { showToast } from "../../../lib/toast";
-import type { SpaceMember, Task, TaskActivity, TaskComment, TaskTimeline } from "../types";
+import type { SpaceMember, Task, TaskActivity, TaskComment, TaskCommentPage, TaskTimeline } from "../types";
 
 type Props = {
     task: Task;
@@ -32,13 +32,14 @@ const activityMessage = (activity: TaskActivity) => {
 };
 
 export default function TaskCollaboration({ task, user, canWrite, members = [] }: Props) {
-    const [timeline, setTimeline] = useState<TaskTimeline>({ comments: [], activities: [] });
+    const [timeline, setTimeline] = useState<TaskTimeline>({ comments: [], activities: [], comment_next_cursor: null });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [content, setContent] = useState("");
     const [busy, setBusy] = useState(false);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [editingContent, setEditingContent] = useState("");
+    const [loadingOlder, setLoadingOlder] = useState(false);
 
     const refreshKey = `${task.id}:${task.title}:${task.status}:${task.assignee ?? ""}:${task.due ?? ""}`;
     const mentionMatch = content.match(/(?:^|\s)@([^\s@]*)$/);
@@ -89,6 +90,28 @@ export default function TaskCollaboration({ task, user, canWrite, members = [] }
         } finally { setBusy(false); }
     };
 
+    const loadOlderComments = async () => {
+        const cursor = timeline.comment_next_cursor;
+        if (!cursor || loadingOlder) return;
+        setLoadingOlder(true);
+        try {
+            const page = await apiRequest<TaskCommentPage>(`/tasks/${task.id}/comments?limit=20&before_id=${cursor}`);
+            setTimeline((current) => {
+                const knownIds = new Set(current.comments.map((comment) => comment.id));
+                return {
+                    ...current,
+                    comments: [...page.items.filter((comment) => !knownIds.has(comment.id)), ...current.comments],
+                    comment_next_cursor: page.next_cursor ?? null,
+                };
+            });
+        } catch (requestError) {
+            console.error(requestError);
+            showToast("이전 댓글을 불러오지 못했습니다.", "error");
+        } finally {
+            setLoadingOlder(false);
+        }
+    };
+
     const insertMention = (member: SpaceMember) => {
         const mentionStart = content.lastIndexOf("@");
         if (mentionStart < 0) return;
@@ -135,6 +158,11 @@ export default function TaskCollaboration({ task, user, canWrite, members = [] }
             {loading ? <div className="timelineStatus" role="status">기록을 불러오는 중...</div> : null}
             {error ? <div className="errorBanner">{error}</div> : null}
             {!loading && !error && !items.length ? <div className="timelineStatus">아직 활동 기록이 없습니다.</div> : null}
+            {!loading && !error && timeline.comment_next_cursor ? (
+                <button className="loadOlderComments" type="button" onClick={() => void loadOlderComments()} disabled={loadingOlder}>
+                    {loadingOlder ? "이전 댓글 불러오는 중..." : "이전 댓글 불러오기"}
+                </button>
+            ) : null}
             <div className="taskTimeline">
                 {items.map(({ kind, item }) => kind === "activity" ? (
                     <article className="timelineItem activityItem" key={`activity-${item.id}`}>

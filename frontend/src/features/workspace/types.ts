@@ -109,7 +109,8 @@ export type TaskActivity = {
     created_at: string;
 };
 
-export type TaskTimeline = { comments: TaskComment[]; activities: TaskActivity[] };
+export type TaskTimeline = { comments: TaskComment[]; activities: TaskActivity[]; comment_next_cursor?: number | null };
+export type TaskCommentPage = { items: TaskComment[]; next_cursor?: number | null };
 
 export type TaskAttachment = {
     id: number;

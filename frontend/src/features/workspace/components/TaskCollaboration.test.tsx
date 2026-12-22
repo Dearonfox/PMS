@@ -88,4 +88,26 @@ describe("TaskCollaboration", () => {
 
         expect(screen.getByLabelText("댓글 작성")).toHaveValue("확인 부탁 @뷰어 ");
     });
+
+    it("커서로 이전 댓글을 불러와 기존 타임라인 앞에 합친다", async () => {
+        const recent = {
+            id: 22, task_id: 7, author: { id: 1, display_name: "민수" }, content: "최근 댓글",
+            created_at: "2026-12-22T12:00:00", updated_at: "2026-12-22T12:00:00",
+        };
+        const older = {
+            ...recent, id: 1, content: "이전 댓글", created_at: "2026-12-01T12:00:00", updated_at: "2026-12-01T12:00:00",
+        };
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(response({ activities: [], comments: [recent], comment_next_cursor: 22 }))
+            .mockResolvedValueOnce(response({ items: [older], next_cursor: null }));
+        vi.stubGlobal("fetch", fetchMock);
+        render(<TaskCollaboration task={task} user={user} canWrite />);
+
+        await screen.findByText("최근 댓글");
+        fireEvent.click(screen.getByRole("button", { name: "이전 댓글 불러오기" }));
+
+        expect(await screen.findByText("이전 댓글")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "이전 댓글 불러오기" })).not.toBeInTheDocument();
+        expect(fetchMock.mock.calls[1][0]).toContain("/tasks/7/comments?limit=20&before_id=22");
+    });
 });

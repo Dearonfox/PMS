@@ -42,3 +42,9 @@ class TaskActivityRead(BaseModel):
 class TaskTimeline(BaseModel):
     comments: list[TaskCommentRead]
     activities: list[TaskActivityRead]
+    comment_next_cursor: int | None = None
+
+
+class TaskCommentPage(BaseModel):
+    items: list[TaskCommentRead]
+    next_cursor: int | None

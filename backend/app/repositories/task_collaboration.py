@@ -5,13 +5,27 @@ from app.models.task_collaboration import TaskActivity, TaskComment
 from app.schemas.task_collaboration import TaskCommentInput
 
 
-def list_comments(db: Session, task_id: int) -> list[TaskComment]:
-    return list(db.scalars(
+def list_comments_page(
+    db: Session,
+    task_id: int,
+    limit: int = 20,
+    before_id: int | None = None,
+) -> tuple[list[TaskComment], int | None]:
+    query = (
         select(TaskComment)
         .options(joinedload(TaskComment.author))
         .where(TaskComment.task_id == task_id)
-        .order_by(TaskComment.created_at.asc(), TaskComment.id.asc())
-    ).all())
+        .order_by(TaskComment.id.desc())
+    )
+    if before_id is not None:
+        query = query.where(TaskComment.id < before_id)
+    query = query.limit(limit + 1)
+    rows = list(db.scalars(query).all())
+    has_more = len(rows) > limit
+    rows = rows[:limit]
+    next_cursor = rows[-1].id if has_more and rows else None
+    rows.reverse()
+    return rows, next_cursor
 
 
 def create_comment(db: Session, task_id: int, author_id: int, payload: TaskCommentInput) -> TaskComment:

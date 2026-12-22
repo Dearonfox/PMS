@@ -9,7 +9,7 @@ from app.db import get_db
 from app.models.user import User
 from app.repositories import db_store, notifications as notification_store, task_attachments, task_checklist, task_collaboration
 from app.schemas.task import Task, TaskCreate, TaskUpdate
-from app.schemas.task_collaboration import TaskCommentInput, TaskCommentRead, TaskTimeline
+from app.schemas.task_collaboration import TaskCommentInput, TaskCommentPage, TaskCommentRead, TaskTimeline
 from app.schemas.task_attachment import TaskAttachmentRead
 from app.schemas.task_checklist import TaskChecklistCreate, TaskChecklistRead, TaskChecklistUpdate
 from app.schemas.space import SpaceMember
@@ -167,10 +167,25 @@ def get_task_timeline(
     current_user: User = Depends(get_current_user),
 ) -> TaskTimeline:
     require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
+    comments, next_cursor = task_collaboration.list_comments_page(db, task_id)
     return TaskTimeline(
-        comments=task_collaboration.list_comments(db, task_id),
+        comments=comments,
         activities=task_collaboration.list_activities(db, task_id),
+        comment_next_cursor=next_cursor,
     )
+
+
+@router.get("/{task_id}/comments", response_model=TaskCommentPage)
+def list_task_comments(
+    task_id: int,
+    limit: int = Query(default=20, ge=1, le=50),
+    before_id: int | None = Query(default=None, ge=1),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TaskCommentPage:
+    require_task_space_role(db, task_id, current_user.id, SPACE_READ_ROLES)
+    items, next_cursor = task_collaboration.list_comments_page(db, task_id, limit, before_id)
+    return TaskCommentPage(items=items, next_cursor=next_cursor)
 
 
 @router.get("/{task_id}/attachments", response_model=list[TaskAttachmentRead])
