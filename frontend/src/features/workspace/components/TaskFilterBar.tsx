@@ -41,12 +41,23 @@ export default function TaskFilterBar({ filters, activeCount, onChange, onReset 
                 </select>
             </label>
             <label>
+                <span>우선순위</span>
+                <select value={filters.priority} onChange={(event) => update("priority", event.target.value as TaskFilters["priority"])}>
+                    <option value="all">전체</option>
+                    <option value="urgent">긴급</option>
+                    <option value="high">높음</option>
+                    <option value="normal">보통</option>
+                    <option value="low">낮음</option>
+                </select>
+            </label>
+            <label>
                 <span>정렬</span>
                 <select value={filters.sort} onChange={(event) => update("sort", event.target.value as TaskFilters["sort"])}>
                     <option value="default">보드 순서</option>
                     <option value="newest">최신 생성</option>
                     <option value="title">제목</option>
                     <option value="due">마감일</option>
+                    <option value="priority">우선순위</option>
                 </select>
             </label>
             {activeCount > 0 ? <button className="filterResetBtn" type="button" onClick={onReset}>조건 초기화 <span>{activeCount}</span></button> : null}

@@ -77,6 +77,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             const response = await apiRequest<ApiTask>("/tasks", {
                 method: "POST", body: JSON.stringify({
                     title: form.title.trim(), project_id: activeProject.id, status: form.status,
+                    priority: form.priority,
                     assignee: form.assignee.trim() || null, assignee_id: resolveAssigneeId(form.assignee),
                     due: form.due.trim() || null, description: form.description.trim() || null,
                 }),
@@ -102,6 +103,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             const response = await apiRequest<ApiTask>(`/tasks/${editingTask.id}`, {
                 method: "PATCH", body: JSON.stringify({
                     title: editForm.title.trim(), project_id: editingTask.projectId, status: editForm.status,
+                    priority: editForm.priority,
                     assignee: editForm.assignee.trim() || null, assignee_id: resolveAssigneeId(editForm.assignee),
                     due: editForm.due.trim() || null, description: editForm.description.trim() || null,
                 }),
@@ -141,7 +143,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
             const response = await apiRequest<ApiTask>(`/tasks/${task.id}`, {
                 method: "PATCH", body: JSON.stringify({
                     title: task.title, project_id: task.projectId, status: nextStatus, assignee: task.assignee,
-                    assignee_id: task.assigneeId, due: task.due, description: task.description,
+                    priority: task.priority ?? "normal", assignee_id: task.assigneeId, due: task.due, description: task.description,
                 }),
             });
             const updated = mapTask(response);

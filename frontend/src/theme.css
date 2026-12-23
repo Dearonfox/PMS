@@ -726,6 +726,12 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   box-shadow: 0 2px 7px rgba(17, 24, 39, 0.08);
 }
 .taskTitle { font-size: 14px; font-weight: 650; }
+.taskCardHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.priorityBadge { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 20px; padding: 2px 7px; border: 1px solid transparent; border-radius: 999px; font-size: 10px; font-weight: 750; line-height: 1; }
+.priority-urgent { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+.priority-high { border-color: #fed7aa; background: #fff7ed; color: #c2410c; }
+.priority-normal { border-color: #c7d2fe; background: #eef2ff; color: #4338ca; }
+.priority-low { border-color: #d1d5db; background: #f9fafb; color: #6b7280; }
 .taskDescription {
   display: -webkit-box;
   overflow: hidden;

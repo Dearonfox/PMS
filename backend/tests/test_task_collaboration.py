@@ -46,11 +46,12 @@ def test_task_comments_activity_and_permissions():
         ).json()
         task_response = client.post(
             "/api/v1/tasks",
-            json={"project_id": project["id"], "title": "Original", "status": "Todo"},
+            json={"project_id": project["id"], "title": "Original", "status": "Todo", "priority": "high"},
             headers=owner_headers,
         )
         assert task_response.status_code == 201
         task = task_response.json()
+        assert task["priority"] == "high"
         assert task["created_at"]
         assert task["updated_at"]
 
@@ -78,14 +79,14 @@ def test_task_comments_activity_and_permissions():
 
         updated = client.patch(
             f"/api/v1/tasks/{task['id']}",
-            json={"title": "Updated", "status": "In Progress", "due": "Tomorrow", "assignee_id": member["id"], "assignee": member["display_name"]},
+            json={"title": "Updated", "status": "In Progress", "priority": "urgent", "due": "Tomorrow", "assignee_id": member["id"], "assignee": member["display_name"]},
             headers=owner_headers,
         )
         assert updated.status_code == 200
 
         timeline = client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()
-        assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated", "updated"]
-        assert {activity["field"] for activity in timeline["activities"][1:]} == {"title", "status", "due", "assignee"}
+        assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated", "updated", "updated"]
+        assert {activity["field"] for activity in timeline["activities"][1:]} == {"title", "status", "priority", "due", "assignee"}
         assert timeline["comments"][0]["content"] == "edited update"
 
         owner_notifications = client.get("/api/v1/notifications", headers=owner_headers).json()

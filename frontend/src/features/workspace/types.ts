@@ -19,16 +19,19 @@ export type Project = {
 };
 
 export type TaskStatus = "Todo" | "In Progress" | "Done";
+export type TaskPriority = "low" | "normal" | "high" | "urgent";
 export type ViewMode = "home" | "my-tasks" | "inbox" | "reporting" | "calendar";
 export type DueState = "overdue" | "soon" | "later" | "none";
 export type TaskStatusFilter = "all" | TaskStatus;
 export type TaskAssigneeFilter = "all" | "me" | "assigned" | "unassigned";
 export type TaskDueFilter = "all" | DueState;
-export type TaskSort = "default" | "newest" | "title" | "due";
+export type TaskPriorityFilter = "all" | TaskPriority;
+export type TaskSort = "default" | "newest" | "title" | "due" | "priority";
 export type TaskFilters = {
     status: TaskStatusFilter;
     assignee: TaskAssigneeFilter;
     due: TaskDueFilter;
+    priority: TaskPriorityFilter;
     sort: TaskSort;
 };
 export type UiIconName = "board" | "home" | "tasks" | "inbox" | "report" | "plus" | "calendar";
@@ -38,6 +41,7 @@ export type Task = {
     title: string;
     projectId: number;
     status: TaskStatus;
+    priority?: TaskPriority;
     due?: string | null;
     assignee?: string | null;
     assigneeId?: number | null;
@@ -70,6 +74,7 @@ export type ApiTask = {
     title: string;
     project_id: number;
     status: TaskStatus;
+    priority?: TaskPriority;
     due?: string | null;
     assignee?: string | null;
     assignee_id?: number | null;
@@ -82,6 +87,7 @@ export type ApiTask = {
 export type TaskForm = {
     title: string;
     status: TaskStatus;
+    priority: TaskPriority;
     assignee: string;
     due: string;
     description: string;

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { AuthUser } from "../../../App";
 import { apiRequest } from "../../../api/client";
 import { showToast } from "../../../lib/toast";
+import { priorityLabels } from "../constants";
 import type { SpaceMember, Task, TaskActivity, TaskComment, TaskCommentPage, TaskTimeline } from "../types";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
 const fieldLabels: Record<string, string> = {
     title: "제목",
     status: "상태",
+    priority: "우선순위",
     assignee: "담당자",
     due: "마감일",
 };
@@ -26,8 +28,11 @@ const formatTime = (value: string) => new Intl.DateTimeFormat("ko-KR", {
 const activityMessage = (activity: TaskActivity) => {
     if (activity.action === "created") return "작업을 만들었습니다.";
     const field = fieldLabels[activity.field ?? ""] ?? activity.field ?? "작업";
-    const before = activity.old_value || "없음";
-    const after = activity.new_value || "없음";
+    const displayValue = (value: string | null | undefined) => activity.field === "priority" && value && value in priorityLabels
+        ? priorityLabels[value as keyof typeof priorityLabels]
+        : value || "없음";
+    const before = displayValue(activity.old_value);
+    const after = displayValue(activity.new_value);
     return `${field}을(를) ${before} → ${after}(으)로 변경했습니다.`;
 };
 

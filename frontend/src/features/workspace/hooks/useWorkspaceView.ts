@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import type { AuthUser } from "../../../App";
-import { roleLabels, statusLabels } from "../constants";
+import { priorityLabels, priorityRanks, roleLabels, statusLabels } from "../constants";
 import type { Project, Space, SpaceMember, Task, TaskFilters, ViewMode } from "../types";
 import { getDueState, parseDueDate } from "../utils";
 
@@ -50,7 +50,7 @@ export default function useWorkspaceView(params: Params) {
             .filter((task) => {
                 if (normalizedQuery) {
                     const projectName = projects.find((project) => project.id === task.projectId)?.name ?? "";
-                    const matchesQuery = [task.title, task.description, task.assignee, task.due, statusLabels[task.status], projectName]
+                    const matchesQuery = [task.title, task.description, task.assignee, task.due, statusLabels[task.status], priorityLabels[task.priority ?? "normal"], projectName]
                         .filter(Boolean)
                         .some((value) => String(value).toLowerCase().includes(normalizedQuery));
                     if (!matchesQuery) return false;
@@ -60,6 +60,7 @@ export default function useWorkspaceView(params: Params) {
                 if (filters.assignee === "assigned" && !task.assignee && task.assigneeId == null) return false;
                 if (filters.assignee === "unassigned" && (task.assignee || task.assigneeId != null)) return false;
                 if (filters.due !== "all" && getDueState(task) !== filters.due) return false;
+                if (filters.priority !== "all" && (task.priority ?? "normal") !== filters.priority) return false;
                 return true;
             })
             .sort((first, second) => {
@@ -70,10 +71,11 @@ export default function useWorkspaceView(params: Params) {
                     const secondDue = parseDueDate(second.due)?.getTime() ?? Number.MAX_SAFE_INTEGER;
                     return firstDue - secondDue || first.id - second.id;
                 }
+                if (filters.sort === "priority") return priorityRanks[second.priority ?? "normal"] - priorityRanks[first.priority ?? "normal"] || first.id - second.id;
                 return 0;
             });
         const isSearching = normalizedQuery.length > 0;
-        const isFiltering = isSearching || filters.status !== "all" || filters.assignee !== "all" || filters.due !== "all" || filters.sort !== "default";
+        const isFiltering = isSearching || filters.status !== "all" || filters.assignee !== "all" || filters.due !== "all" || filters.priority !== "all" || filters.sort !== "default";
         const inboxTasks = isFiltering ? visibleTasks : tasks.filter(isTaskAssignedToCurrentUser);
         const inboxDueTasks = inboxTasks.filter((task) => task.status !== "Done").filter((task) => ["overdue", "soon"].includes(getDueState(task)));
         const inboxRecentTasks = [...inboxTasks].sort((first, second) => second.id - first.id).slice(0, 6);

@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 
-import { statusLabels, taskStatuses } from "../constants";
-import type { TaskForm, TaskStatus } from "../types";
+import { priorityLabels, statusLabels, taskPriorities, taskStatuses } from "../constants";
+import type { TaskForm, TaskPriority, TaskStatus } from "../types";
 import AccessibleModal from "./AccessibleModal";
 
 type Props = {
@@ -48,6 +48,13 @@ export default function TaskFormModal({ mode, projectName, form, error, busy, cu
                             <span>담당자</span>
                             <input className="modalInput" value={form.assignee} onChange={(event) => update("assignee", event.target.value)} placeholder="이름" disabled={busy} />
                             {currentUserName ? <button className="assignMeBtn" type="button" onClick={() => update("assignee", currentUserName)} disabled={busy}>나에게 배정</button> : null}
+                        </label>
+
+                        <label className="modalField">
+                            <span>우선순위</span>
+                            <select className="modalInput" value={form.priority} onChange={(event) => update("priority", event.target.value as TaskPriority)} disabled={busy}>
+                                {taskPriorities.map((priority) => <option key={priority} value={priority}>{priorityLabels[priority]}</option>)}
+                            </select>
                         </label>
                     </div>
 

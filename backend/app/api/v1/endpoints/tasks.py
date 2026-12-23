@@ -131,6 +131,7 @@ def update_task(
     tracked_fields = {
         "title": (previous.title, task.title),
         "status": (previous.status, task.status),
+        "priority": (previous.priority, task.priority),
         "assignee": (previous.assignee, task.assignee),
         "due": (previous.due, task.due),
     }

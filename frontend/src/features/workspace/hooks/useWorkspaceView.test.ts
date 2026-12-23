@@ -26,7 +26,7 @@ const baseParams = {
     selectedTaskId: null,
     viewMode: "home" as const,
     query: "",
-    filters: { status: "all" as const, assignee: "all" as const, due: "all" as const, sort: "default" as const },
+    filters: { status: "all" as const, assignee: "all" as const, due: "all" as const, priority: "all" as const, sort: "default" as const },
     user,
     loading: false,
     loadError: null,
@@ -144,6 +144,25 @@ describe("워크스페이스 역할 권한", () => {
 
         expect(result.current.visibleTasks.map((task) => task.title)).toEqual(["가 작업", "나 작업"]);
         expect(tasks.map((task) => task.title)).toEqual(["나 작업", "가 작업"]);
+    });
+
+    it("우선순위를 필터링하고 긴급도순으로 정렬한다", () => {
+        const priorityTasks = [
+            { ...baseParams.tasks[0], id: 10, priority: "low" as const },
+            { ...baseParams.tasks[1], id: 11, priority: "urgent" as const },
+            { ...baseParams.tasks[0], id: 12, priority: "high" as const },
+        ];
+        const filtered = renderHook(() => useWorkspaceView({
+            ...baseParams, tasks: priorityTasks, spaceMembers: [],
+            filters: { ...baseParams.filters, priority: "urgent" as const },
+        }));
+        expect(filtered.result.current.visibleTasks.map((task) => task.id)).toEqual([11]);
+
+        const sorted = renderHook(() => useWorkspaceView({
+            ...baseParams, tasks: priorityTasks, spaceMembers: [],
+            filters: { ...baseParams.filters, sort: "priority" as const },
+        }));
+        expect(sorted.result.current.visibleTasks.map((task) => task.id)).toEqual([11, 12, 10]);
     });
 
     it("캘린더 화면에서는 현재 Space의 모든 프로젝트 작업을 표시한다", () => {

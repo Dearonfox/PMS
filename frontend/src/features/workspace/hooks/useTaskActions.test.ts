@@ -89,6 +89,7 @@ describe("작업 CRUD와 상태 변경", () => {
             result.current.setForm({
                 title: " 새 작업 ",
                 status: "In Progress",
+                priority: "high",
                 assignee: user.email,
                 due: "2026-12-01",
                 description: " 설명 ",
@@ -117,6 +118,7 @@ describe("작업 CRUD와 상태 변경", () => {
             result.current.setEditForm({
                 title: "수정한 작업",
                 status: "Done",
+                priority: "urgent",
                 assignee: user.display_name,
                 due: "",
                 description: "수정한 설명",

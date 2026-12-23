@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import TaskFilterBar from "./TaskFilterBar";
 
-const filters = { status: "all" as const, assignee: "all" as const, due: "all" as const, sort: "default" as const };
+const filters = { status: "all" as const, assignee: "all" as const, due: "all" as const, priority: "all" as const, sort: "default" as const };
 
 describe("TaskFilterBar", () => {
     it("선택한 상태 필터를 상위 컴포넌트에 전달한다", () => {
@@ -23,5 +23,14 @@ describe("TaskFilterBar", () => {
 
         expect(screen.getByText("2")).toBeInTheDocument();
         expect(onReset).toHaveBeenCalledOnce();
+    });
+
+    it("우선순위를 필터링한다", () => {
+        const onChange = vi.fn();
+        render(<TaskFilterBar filters={filters} activeCount={0} onChange={onChange} onReset={vi.fn()} />);
+
+        fireEvent.change(screen.getByLabelText("우선순위"), { target: { value: "urgent" } });
+
+        expect(onChange).toHaveBeenCalledWith({ ...filters, priority: "urgent" });
     });
 });

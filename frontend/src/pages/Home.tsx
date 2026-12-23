@@ -22,7 +22,7 @@ import TaskAttachments from "../features/workspace/components/TaskAttachments";
 import TaskChecklist from "../features/workspace/components/TaskChecklist";
 import UiIcon from "../features/workspace/components/UiIcon";
 import BoardSkeleton from "../features/workspace/components/BoardSkeleton";
-import { statusLabels, taskStatuses as columns } from "../features/workspace/constants";
+import { priorityLabels, statusLabels, taskStatuses as columns } from "../features/workspace/constants";
 import type { Notification, Task, TaskFilters, ViewMode } from "../features/workspace/types";
 import { getDueState, parseDueDate } from "../features/workspace/utils";
 import "./Home.css";
@@ -35,7 +35,8 @@ type Props = {
 const allowedStatusFilters = new Set(["all", "Todo", "In Progress", "Done"]);
 const allowedAssigneeFilters = new Set(["all", "me", "assigned", "unassigned"]);
 const allowedDueFilters = new Set(["all", "overdue", "soon", "later", "none"]);
-const allowedSorts = new Set(["default", "newest", "title", "due"]);
+const allowedPriorityFilters = new Set(["all", "low", "normal", "high", "urgent"]);
+const allowedSorts = new Set(["default", "newest", "title", "due", "priority"]);
 
 export default function Home({ user, onLogout }: Props) {
     const nav = useNavigate();
@@ -53,6 +54,7 @@ export default function Home({ user, onLogout }: Props) {
         status: (allowedStatusFilters.has(searchParams.get("status") ?? "") ? searchParams.get("status") : "all") as TaskFilters["status"],
         assignee: (allowedAssigneeFilters.has(searchParams.get("assignee") ?? "") ? searchParams.get("assignee") : "all") as TaskFilters["assignee"],
         due: (allowedDueFilters.has(searchParams.get("due") ?? "") ? searchParams.get("due") : "all") as TaskFilters["due"],
+        priority: (allowedPriorityFilters.has(searchParams.get("priority") ?? "") ? searchParams.get("priority") : "all") as TaskFilters["priority"],
         sort: (allowedSorts.has(searchParams.get("sort") ?? "") ? searchParams.get("sort") : "default") as TaskFilters["sort"],
     };
     const updateSearchParams = (values: Partial<Record<"q" | keyof TaskFilters, string>>) => {
@@ -69,13 +71,14 @@ export default function Home({ user, onLogout }: Props) {
     const setFilters = (next: TaskFilters) => updateSearchParams(next);
     const resetFilters = () => {
         const next = new URLSearchParams(searchParams);
-        ["q", "status", "assignee", "due", "sort"].forEach((key) => next.delete(key));
+        ["q", "status", "assignee", "due", "priority", "sort"].forEach((key) => next.delete(key));
         setSearchParams(next, { replace: true });
     };
     const activeFilterCount = Number(Boolean(query.trim()))
         + Number(filters.status !== "all")
         + Number(filters.assignee !== "all")
         + Number(filters.due !== "all")
+        + Number(filters.priority !== "all")
         + Number(filters.sort !== "default");
     const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
 
@@ -579,7 +582,7 @@ export default function Home({ user, onLogout }: Props) {
                                                 }`}
                                                 draggable={canWriteTasks}
                                                 tabIndex={0}
-                                                aria-label={`${task.title}, ${statusLabels[task.status]}`}
+                                                aria-label={`${task.title}, ${statusLabels[task.status]}, 우선순위 ${priorityLabels[task.priority ?? "normal"]}`}
                                                 onDragStart={(event) => handleTaskDragStart(event, task)}
                                                 onDragEnd={handleTaskDragEnd}
                                                 onClick={() => openTaskDetail(task)}
@@ -599,7 +602,7 @@ export default function Home({ user, onLogout }: Props) {
                                                     void handleTaskStatusChange(task, nextStatus);
                                                 }}
                                             >
-                                                <div className="taskTitle">{task.title}</div>
+                                                <div className="taskCardHeading"><div className="taskTitle">{task.title}</div><span className={`priorityBadge priority-${task.priority ?? "normal"}`}>{priorityLabels[task.priority ?? "normal"]}</span></div>
                                                 {task.description ? (
                                                     <p className="taskDescription">{task.description}</p>
                                                 ) : null}
@@ -697,6 +700,10 @@ export default function Home({ user, onLogout }: Props) {
                         <div className="detailField">
                             <span>상태</span>
                             <strong>{statusLabels[selectedTask.status]}</strong>
+                        </div>
+                        <div className="detailField">
+                            <span>우선순위</span>
+                            <strong><span className={`priorityBadge priority-${selectedTask.priority ?? "normal"}`}>{priorityLabels[selectedTask.priority ?? "normal"]}</span></strong>
                         </div>
                         <div className="detailField">
                             <span>담당자</span>
