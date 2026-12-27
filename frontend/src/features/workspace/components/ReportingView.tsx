@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { statusLabels, taskStatuses } from "../constants";
 import type { Project, Task } from "../types";
 import { getDueState } from "../utils";
+import { buildReportCsv } from "../reportCsv";
 
 type Props = { isSearching: boolean; tasks: Task[]; projects: Project[] };
 type Period = "all" | "7" | "30" | "90";
@@ -43,6 +44,17 @@ export default function ReportingView({ isSearching, tasks, projects }: Props) {
     }, [assignee, period, projectId, referenceTime, tasks]);
 
     const totalCount = filteredTasks.length;
+    const downloadCsv = () => {
+        const blob = new Blob([buildReportCsv(filteredTasks, projects)], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "pms-report.csv";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
     const doneCount = filteredTasks.filter((task) => task.status === "Done").length;
     const todoCount = filteredTasks.filter((task) => task.status === "Todo").length;
     const inProgressCount = filteredTasks.filter((task) => task.status === "In Progress").length;
@@ -79,6 +91,7 @@ export default function ReportingView({ isSearching, tasks, projects }: Props) {
                 <label>담당자<select aria-label="담당자별 통계" value={assignee} onChange={(event) => setAssignee(event.target.value)}><option value="all">전체 담당자</option>{assigneeOptions.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>
                 <label>프로젝트<select aria-label="프로젝트별 통계" value={projectId} onChange={(event) => setProjectId(event.target.value)}><option value="all">전체 프로젝트</option>{projects.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}</select></label>
                 <button type="button" onClick={() => { setPeriod("all"); setAssignee("all"); setProjectId("all"); }}>초기화</button>
+                <button type="button" onClick={downloadCsv} disabled={!totalCount}>CSV 다운로드</button>
             </section>
 
             <section className="reportKpis">

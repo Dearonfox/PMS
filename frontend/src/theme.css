@@ -553,9 +553,22 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   margin: 2px 0 18px;
   border-bottom: 1px solid var(--color-border);
 }
+
+.taskListScroll { overflow-x: auto; max-width: 1120px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.taskListTable { width: 100%; min-width: 580px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.taskListTable th, .taskListTable td { padding: 10px 14px; border-bottom: 1px solid var(--color-border); }
+.taskListTable thead { background: #f8fafc; color: var(--color-muted); }
+.taskListTable tbody tr:last-child > * { border-bottom: 0; }
+.taskListTable button { border: 0; padding: 3px 0; background: transparent; color: var(--color-brand-strong); font: inherit; text-align: left; cursor: pointer; }
+.taskListTable button:hover { text-decoration: underline; }
 .projectViewTabs { align-self: stretch; display: flex; align-items: stretch; }
 .projectViewTab {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   gap: 7px;
   padding: 0 8px;
   color: var(--color-muted);

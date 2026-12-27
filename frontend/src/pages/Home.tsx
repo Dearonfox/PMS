@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import type { AuthUser } from "../App";
 import { ACCESS_TOKEN_KEY } from "../api/client";
+import { showToast } from "../lib/toast";
 import InboxView from "../features/workspace/components/InboxView";
 import DeleteConfirmModal from "../features/workspace/components/DeleteConfirmModal";
 import MembersModal from "../features/workspace/components/MembersModal";
@@ -16,6 +17,7 @@ import useWorkspaceView from "../features/workspace/hooks/useWorkspaceView";
 import TaskFormModal from "../features/workspace/components/TaskFormModal";
 import TaskCollaboration from "../features/workspace/components/TaskCollaboration";
 import TaskFilterBar from "../features/workspace/components/TaskFilterBar";
+import TaskListView from "../features/workspace/components/TaskListView";
 import NotificationCenter from "../features/workspace/components/NotificationCenter";
 import CalendarView from "../features/workspace/components/CalendarView";
 import TaskAttachments from "../features/workspace/components/TaskAttachments";
@@ -49,6 +51,8 @@ export default function Home({ user, onLogout }: Props) {
         loading, loadError, membersLoading, setMembersLoading, membersError, setMembersError,
     } = useWorkspaceData(user);
     const [viewMode, setViewMode] = useState<ViewMode>("home");
+    const [projectLayout, setProjectLayout] = useState<"board" | "list">("board");
+    const showProjectList = viewMode === "home" && projectLayout === "list";
     const query = searchParams.get("q") ?? "";
     const filters: TaskFilters = {
         status: (allowedStatusFilters.has(searchParams.get("status") ?? "") ? searchParams.get("status") : "all") as TaskFilters["status"],
@@ -81,6 +85,41 @@ export default function Home({ user, onLogout }: Props) {
         + Number(filters.priority !== "all")
         + Number(filters.sort !== "default");
     const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
+    const sharedSpaceId = Number(searchParams.get("space"));
+    const sharedTaskId = Number(searchParams.get("task"));
+    const sharedLink = searchParams.get("task") === null ? null : `${sharedSpaceId}:${sharedTaskId}`;
+    const handledLink = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!sharedLink) {
+            handledLink.current = null;
+            return;
+        }
+        if (!user || loading || loadError || handledLink.current === sharedLink) return;
+        const unavailable = () => {
+            handledLink.current = sharedLink;
+            showToast("공유 작업을 열 수 없습니다. 작업과 접근 권한을 확인해주세요.", "error");
+        };
+        if (!Number.isSafeInteger(sharedTaskId) || sharedTaskId < 1 || !spaces.some((space) => space.id === sharedSpaceId)) {
+            unavailable();
+            return;
+        }
+        if (activeSpaceId !== sharedSpaceId) {
+            setActiveSpaceId(sharedSpaceId);
+            return;
+        }
+        const task = tasks.find((item) => item.id === sharedTaskId);
+        if (!task || !projects.some((project) => project.id === task.projectId && project.spaceId === sharedSpaceId)) {
+            unavailable();
+            return;
+        }
+        handledLink.current = sharedLink;
+        // Synchronize the workspace view with the external URL after its task data loads.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setViewMode("home");
+        setActiveProjectId(task.projectId);
+        setSelectedTaskId(task.id);
+    }, [activeSpaceId, loadError, loading, projects, setActiveProjectId, setActiveSpaceId, sharedLink, sharedSpaceId, sharedTaskId, spaces, tasks, user]);
 
     const {
         activeSpace, activeProject, currentSpaceRoleLabel,
@@ -115,7 +154,7 @@ export default function Home({ user, onLogout }: Props) {
             nav("/login", {
                 state: {
                     notice: "이 기능을 사용하려면 로그인이 필요합니다.",
-                    from: location.pathname,
+                    from: location.pathname + location.search,
                 },
             });
             return;
@@ -138,6 +177,20 @@ export default function Home({ user, onLogout }: Props) {
 
     const closeTaskDetail = () => {
         setSelectedTaskId(null);
+    };
+
+    const copyTaskLink = async (task: Task) => {
+        const project = projects.find((item) => item.id === task.projectId);
+        if (!project) return;
+        const url = new URL(location.pathname, window.location.origin);
+        url.searchParams.set("space", String(project.spaceId));
+        url.searchParams.set("task", String(task.id));
+        try {
+            await navigator.clipboard.writeText(url.href);
+            showToast("작업 링크를 복사했습니다.");
+        } catch {
+            showToast("작업 링크를 복사하지 못했습니다.", "error");
+        }
     };
 
     const openNotificationTask = (notification: Notification) => {
@@ -343,7 +396,7 @@ export default function Home({ user, onLogout }: Props) {
                             로그아웃
                         </button>
                     ) : (
-                        <Link className="ghostBtn ghostLink" to="/login" state={{ from: location.pathname }}>
+                        <Link className="ghostBtn ghostLink" to="/login" state={{ from: location.pathname + location.search }}>
                             로그인
                         </Link>
                     )}
@@ -423,7 +476,7 @@ export default function Home({ user, onLogout }: Props) {
                                   ? "프로젝트와 작업 진행 상황을 현재 데이터 기준으로 집계합니다."
                                   : viewMode === "my-tasks"
                                     ? "현재 로그인한 계정에 배정된 작업만 모아서 보여줍니다."
-                                    : "백엔드에서 불러온 실제 데이터입니다. 새 작업을 만들면 선택한 상태 컬럼에 바로 표시됩니다."}
+                                    : "프로젝트 작업을 보드나 목록으로 확인하세요."}
                         </p>
                         <div className="boardSummary">
                             {viewMode === "inbox"
@@ -443,10 +496,14 @@ export default function Home({ user, onLogout }: Props) {
                     {viewMode === "home" && activeProject ? (
                         <div className="projectViewBar" aria-label="프로젝트 보기">
                             <div className="projectViewTabs">
-                                <span className="projectViewTab projectViewTabActive"><UiIcon name="board" />보드</span>
+                                <button className={`projectViewTab ${!showProjectList ? "projectViewTabActive" : ""}`} type="button" aria-pressed={!showProjectList} onClick={() => setProjectLayout("board")}><UiIcon name="board" />보드</button>
+                                <button className={`projectViewTab ${showProjectList ? "projectViewTabActive" : ""}`} type="button" aria-pressed={showProjectList} onClick={() => setProjectLayout("list")}>목록</button>
                             </div>
                             <div className="projectViewTools">
-                                <span>그룹: 상태</span>
+                                {!showProjectList && <span>그룹: 상태</span>}
+                                {showProjectList && canWriteTasks && visibleTasks.length > 0 && (
+                                    <button className="ghostBtn" type="button" onClick={() => requireAuth(() => openCreateModal())}>작업 추가</button>
+                                )}
                                 <span>{visibleTasks.length}개 작업</span>
                             </div>
                         </div>
@@ -551,7 +608,11 @@ export default function Home({ user, onLogout }: Props) {
                         <CalendarView tasks={visibleTasks} getProjectName={getProjectName} onOpenTask={openTaskDetail} />
                     ) : null}
 
-                    {!loading && !["inbox", "reporting", "calendar"].includes(viewMode) && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
+                    {showProjectList && !loading && !loadError && visibleTasks.length > 0 ? (
+                        <TaskListView tasks={visibleTasks} onOpenTask={openTaskDetail} />
+                    ) : null}
+
+                    {!showProjectList && !loading && !["inbox", "reporting", "calendar"].includes(viewMode) && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (
                     <div className="kanban" aria-describedby="kanban-keyboard-help">
                         <p id="kanban-keyboard-help" className="srOnly">
                             작업 카드에서 Enter 또는 Space 키로 상세를 열고, 왼쪽·오른쪽 화살표 키로 상태를 변경할 수 있습니다.
@@ -675,6 +736,7 @@ export default function Home({ user, onLogout }: Props) {
                         </button>
                     </div>
 
+                    <button className="ghostBtn" type="button" onClick={() => void copyTaskLink(selectedTask)}>작업 링크 복사</button>
                     {canWriteTasks ? (
                         <div className="detailActions">
                             <button className="primaryBtn" type="button" onClick={() => requireAuth(() => openEditModal(selectedTask))}>
