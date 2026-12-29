@@ -51,8 +51,7 @@ export default function Home({ user, onLogout }: Props) {
         loading, loadError, membersLoading, setMembersLoading, membersError, setMembersError,
     } = useWorkspaceData(user);
     const [viewMode, setViewMode] = useState<ViewMode>("home");
-    const [projectLayout, setProjectLayout] = useState<"board" | "list">("board");
-    const showProjectList = viewMode === "home" && projectLayout === "list";
+    const showProjectList = viewMode === "home" && searchParams.get("layout") === "list";
     const query = searchParams.get("q") ?? "";
     const filters: TaskFilters = {
         status: (allowedStatusFilters.has(searchParams.get("status") ?? "") ? searchParams.get("status") : "all") as TaskFilters["status"],
@@ -61,7 +60,7 @@ export default function Home({ user, onLogout }: Props) {
         priority: (allowedPriorityFilters.has(searchParams.get("priority") ?? "") ? searchParams.get("priority") : "all") as TaskFilters["priority"],
         sort: (allowedSorts.has(searchParams.get("sort") ?? "") ? searchParams.get("sort") : "default") as TaskFilters["sort"],
     };
-    const updateSearchParams = (values: Partial<Record<"q" | keyof TaskFilters, string>>) => {
+    const updateSearchParams = (values: Partial<Record<"q" | "layout" | keyof TaskFilters, string>>) => {
         setSearchParams((current) => {
             const next = new URLSearchParams(current);
             Object.entries(values).forEach(([key, value]) => {
@@ -71,6 +70,8 @@ export default function Home({ user, onLogout }: Props) {
             return next;
         }, { replace: true });
     };
+    const setProjectLayout = (layout: "board" | "list") =>
+        updateSearchParams({ layout: layout === "list" ? "list" : "default" });
     const setQuery = (value: string) => updateSearchParams({ q: value });
     const setFilters = (next: TaskFilters) => updateSearchParams(next);
     const resetFilters = () => {
@@ -609,7 +610,14 @@ export default function Home({ user, onLogout }: Props) {
                     ) : null}
 
                     {showProjectList && !loading && !loadError && visibleTasks.length > 0 ? (
-                        <TaskListView tasks={visibleTasks} onOpenTask={openTaskDetail} />
+                        <TaskListView
+                            tasks={visibleTasks}
+                            sort={filters.sort}
+                            onSortChange={(sort) => setFilters({ ...filters, sort })}
+                            onOpenTask={openTaskDetail}
+                            onStatusChange={canWriteTasks ? handleTaskStatusChange : undefined}
+                            onEditTask={canWriteTasks ? (task) => requireAuth(() => openEditModal(task)) : undefined}
+                        />
                     ) : null}
 
                     {!showProjectList && !loading && !["inbox", "reporting", "calendar"].includes(viewMode) && !hasNoSpaces && !hasNoProjects && !showBoardEmpty ? (

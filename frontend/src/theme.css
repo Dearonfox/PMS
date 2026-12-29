@@ -561,6 +561,7 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .taskListTable tbody tr:last-child > * { border-bottom: 0; }
 .taskListTable button { border: 0; padding: 3px 0; background: transparent; color: var(--color-brand-strong); font: inherit; text-align: left; cursor: pointer; }
 .taskListTable button:hover { text-decoration: underline; }
+.taskListTable select { padding: 4px 6px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; font: inherit; }
 .projectViewTabs { align-self: stretch; display: flex; align-items: stretch; }
 .projectViewTab {
   position: relative;
