@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import "./App.css";
 import { ACCESS_TOKEN_KEY, AUTH_EXPIRED_EVENT, apiRequest } from "./api/client";
@@ -19,6 +19,7 @@ export type AuthUser = {
 };
 
 export default function App() {
+    const location = useLocation();
     const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
 
@@ -54,7 +55,7 @@ export default function App() {
             <Routes>
                 <Route path="/posts/*" element={<Board user={user} />} />
                 <Route path="/" element={<Home user={user} onLogout={() => setUser(null)} />} />
-                <Route path="/login" element={!user ? <Login onLogin={setUser} /> : <Navigate to="/" replace />} />
+                <Route path="/login" element={!user ? <Login onLogin={setUser} /> : <Navigate to={location.state?.from ?? "/"} replace />} />
                 <Route path="/signup" element={<Signup />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

@@ -183,7 +183,7 @@ describe("작업 CRUD와 상태 변경", () => {
         await act(async () => result.current.handleTaskStatusChange(initialTask, "In Progress"));
 
         expect(apiRequestMock).toHaveBeenCalledWith("/tasks/1", expect.objectContaining({ method: "PATCH" }));
-        expect(JSON.parse(apiRequestMock.mock.calls[0][1].body as string)).toMatchObject({ status: "In Progress" });
+        expect(JSON.parse(apiRequestMock.mock.calls[0][1].body as string)).toEqual({ status: "In Progress" });
         expect(result.current.tasks[0].status).toBe("In Progress");
     });
 
@@ -195,5 +195,20 @@ describe("작업 CRUD와 상태 변경", () => {
 
         expect(result.current.tasks[0].status).toBe("Todo");
         expect(result.current.statusChangeError).toBe("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
+    });
+
+    it("한 작업의 변경 실패가 다른 작업의 성공을 되돌리지 않는다", async () => {
+        const second = { ...initialTask, id: 2 };
+        let rejectFirst!: (error: Error) => void;
+        apiRequestMock.mockImplementationOnce(() => new Promise((_, reject) => { rejectFirst = reject; }))
+            .mockResolvedValueOnce(apiTask({ id: 2, status: "Done" }));
+        const { result } = renderTaskActions([initialTask, second]);
+        let first!: Promise<unknown>;
+        act(() => { first = result.current.handleTaskStatusChange(initialTask, "Done"); });
+        await act(async () => result.current.handleTaskStatusChange(initialTask, "In Progress"));
+        expect(apiRequestMock).toHaveBeenCalledTimes(1);
+        await act(async () => result.current.handleTaskStatusChange(second, "Done"));
+        await act(async () => { rejectFirst(new Error("저장 실패")); await first; });
+        expect(result.current.tasks.map((task) => task.status)).toEqual(["Todo", "Done"]);
     });
 });

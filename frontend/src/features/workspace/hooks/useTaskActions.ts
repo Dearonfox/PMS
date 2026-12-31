@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Dispatch, DragEvent, FormEvent, SetStateAction } from "react";
 
 import type { AuthUser } from "../../../App";
@@ -32,6 +32,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
     const [draggingTaskId, setDraggingTaskId] = useState<number | null>(null);
     const [dropTargetStatus, setDropTargetStatus] = useState<TaskStatus | null>(null);
     const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
+    const pendingStatusUpdates = useRef(new Set<number>());
 
     const resolveAssigneeId = (assignee: string) => {
         if (!user) return null;
@@ -136,24 +137,25 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
         if (!canWriteTasks) return setStatusChangeError("이 스페이스에서 작업을 수정할 권한이 없습니다.");
         if (task.status === nextStatus) return;
         if (!user) return requireAuth(() => undefined);
-        const previousTasks = tasks;
+        if (pendingStatusUpdates.current.has(task.id)) return;
+        pendingStatusUpdates.current.add(task.id);
         setStatusChangeError(null);
         setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status: nextStatus } : item));
         try {
             const response = await apiRequest<ApiTask>(`/tasks/${task.id}`, {
-                method: "PATCH", body: JSON.stringify({
-                    title: task.title, project_id: task.projectId, status: nextStatus, assignee: task.assignee,
-                    priority: task.priority ?? "normal", assignee_id: task.assigneeId, due: task.due, description: task.description,
-                }),
+                method: "PATCH", body: JSON.stringify({ status: nextStatus }),
             });
-            const updated = mapTask(response);
-            setTasks((current) => current.map((item) => item.id === updated.id ? updated : item));
+            setTasks((current) => current.map((item) => item.id === task.id && item.status === nextStatus
+                ? { ...item, status: response.status } : item));
             showToast("작업 상태를 변경했습니다.");
         } catch (error) {
             console.error(error);
-            setTasks(previousTasks);
+            setTasks((current) => current.map((item) => item.id === task.id && item.status === nextStatus
+                ? { ...item, status: task.status } : item));
             setStatusChangeError("작업 상태를 변경할 수 없습니다. 백엔드 서버를 확인한 뒤 다시 시도해주세요.");
             showToast("작업 상태 변경을 되돌렸습니다.", "error");
+        } finally {
+            pendingStatusUpdates.current.delete(task.id);
         }
     };
     const handleTaskDrop = async (event: DragEvent<HTMLDivElement>, nextStatus: TaskStatus) => {
