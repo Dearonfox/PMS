@@ -13,6 +13,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
     const [activeSpaceId, setActiveSpaceId] = useState<number | null>(null);
     const [activeProjectId, setActiveProjectId] = useState<number | null>(null);
     const [loading, setLoading] = useState(true);
+    const [loadedSpaceId, setLoadedSpaceId] = useState<number | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [membersLoading, setMembersLoading] = useState(false);
     const [membersError, setMembersError] = useState<string | null>(null);
@@ -86,15 +87,17 @@ export default function useWorkspaceData(user: AuthUser | null) {
                 ]);
                 const projectData = projects.map(mapProject);
                 const taskData = tasks.map(mapTask);
+                if (controller.signal.aborted) return;
                 setProjects(projectData);
                 setTasks(taskData);
+                setLoadedSpaceId(activeSpaceId);
                 setActiveProjectId((current) => current !== null && projectData.some((project) => project.id === current) ? current : projectData[0]?.id ?? null);
             } catch (error) {
                 if (controller.signal.aborted) return;
                 console.error(error);
                 setLoadError("백엔드에 연결할 수 없습니다. 서버가 실행 중인지 확인해주세요.");
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         };
 
@@ -106,6 +109,7 @@ export default function useWorkspaceData(user: AuthUser | null) {
     return {
         spaces, setSpaces, projects, setProjects, tasks, setTasks, spaceMembers, setSpaceMembers,
         activeSpaceId, setActiveSpaceId, activeProjectId, setActiveProjectId,
-        loading, loadError, membersLoading, setMembersLoading, membersError, setMembersError,
+        loading: loading || (!loadError && activeSpaceId !== null && loadedSpaceId !== activeSpaceId),
+        loadError, membersLoading, setMembersLoading, membersError, setMembersError,
     };
 }

@@ -21,6 +21,12 @@ def ensure_schema_updates() -> None:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NULL"))
 
+    if inspector.has_table("tasks"):
+        task_columns = {column["name"] for column in inspector.get_columns("tasks")}
+        if "priority" not in task_columns:
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE tasks ADD COLUMN priority VARCHAR(20) NOT NULL DEFAULT 'normal'"))
+
 
 def seed_database() -> None:
     with Session(engine) as db:

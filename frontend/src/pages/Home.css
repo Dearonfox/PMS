@@ -950,6 +950,47 @@
     gap: 10px;
 }
 
+.reportFilters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 10px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    background: rgba(255, 255, 255, 0.04);
+    padding: 14px;
+}
+
+.reportFilters label {
+    display: grid;
+    flex: 1 1 170px;
+    gap: 6px;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.reportFilters select,
+.reportFilters button {
+    height: 36px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.20);
+    color: inherit;
+    font: inherit;
+    padding: 0 10px;
+}
+
+.reportFilters button { flex: 0 0 auto; color: rgba(255, 255, 255, 0.78); cursor: pointer; }
+.reportBreakdownGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.breakdownList { display: grid; gap: 12px; }
+.breakdownRow { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(90px, 1.2fr) 42px; align-items: center; gap: 10px; }
+.breakdownRow > div:first-child { display: grid; min-width: 0; gap: 3px; }
+.breakdownRow strong, .breakdownRow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.breakdownRow strong { font-size: 12px; }
+.breakdownRow span { color: rgba(255, 255, 255, 0.56); font-size: 11px; }
+.breakdownRow b { text-align: right; font-size: 12px; }
+
 .reportKpi {
     min-height: 96px;
     border-radius: 14px;
@@ -1199,6 +1240,115 @@
     color: rgba(255, 255, 255, 0.68);
     line-height: 1.6;
     overflow-wrap: anywhere;
+}
+
+.collaborationSection {
+    padding-bottom: 36px;
+}
+
+.taskTimeline {
+    display: grid;
+    gap: 14px;
+}
+
+.timelineItem {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+}
+
+.timelineAvatar {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(99, 102, 241, 0.2);
+    color: #c7d2fe;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.timelineContent {
+    min-width: 0;
+}
+
+.timelineMeta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+
+.timelineMeta time,
+.timelineStatus {
+    color: rgba(255, 255, 255, 0.46);
+    font-size: 12px;
+}
+
+.timelineItem p {
+    border: 0;
+    padding: 0;
+    white-space: pre-wrap;
+}
+
+.commentItem .timelineContent {
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px 12px;
+}
+
+.activityItem p {
+    font-size: 12px;
+}
+
+.commentActions,
+.commentEdit > div {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.commentActions button,
+.commentEdit button {
+    border: 0;
+    background: transparent;
+    color: #a5b4fc;
+    padding: 0;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.commentEdit textarea,
+.commentComposer textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 72px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(4, 7, 14, 0.5);
+    color: inherit;
+    padding: 10px;
+}
+
+.commentComposer {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.commentComposer label {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.commentComposer .primaryBtn {
+    justify-self: end;
 }
 
 .modalBackdrop {
@@ -1475,6 +1625,10 @@
 
     .reportKpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .reportBreakdownGrid {
+        grid-template-columns: 1fr;
     }
 
     .projectReportItem {

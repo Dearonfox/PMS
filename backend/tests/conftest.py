@@ -9,4 +9,7 @@ os.environ["JWT_SECRET_KEY"] = "test-only-secret"
 
 
 def pytest_sessionfinish() -> None:
+    from app.db import engine
+
+    engine.dispose()
     _test_directory.cleanup()

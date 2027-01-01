@@ -10,6 +10,7 @@ class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
         CheckConstraint("status in ('Todo', 'In Progress', 'Done')", name="ck_tasks_status"),
+        CheckConstraint("priority in ('low', 'normal', 'high', 'urgent')", name="ck_tasks_priority"),
         CheckConstraint("progress_rate between 0 and 100", name="ck_tasks_progress_rate"),
     )
 
@@ -22,6 +23,7 @@ class Task(Base):
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     assignee_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="Todo", server_default="Todo")
+    priority: Mapped[str] = mapped_column(String(20), nullable=False, default="normal", server_default="normal")
     progress_rate: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     due: Mapped[str | None] = mapped_column(String(50), nullable=True)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

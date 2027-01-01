@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 
-import { statusLabels, taskStatuses } from "../constants";
-import type { TaskForm, TaskStatus } from "../types";
+import { priorityLabels, statusLabels, taskPriorities, taskStatuses } from "../constants";
+import type { SpaceMember, TaskForm, TaskPriority, TaskStatus } from "../types";
 import AccessibleModal from "./AccessibleModal";
 
 type Props = {
@@ -10,13 +10,13 @@ type Props = {
     form: TaskForm;
     error: string | null;
     busy: boolean;
-    currentUserName?: string;
+    members: SpaceMember[];
     onChange: (form: TaskForm) => void;
     onClose: () => void;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
-export default function TaskFormModal({ mode, projectName, form, error, busy, currentUserName, onChange, onClose, onSubmit }: Props) {
+export default function TaskFormModal({ mode, projectName, form, error, busy, members, onChange, onClose, onSubmit }: Props) {
     const isCreate = mode === "create";
     const update = <Key extends keyof TaskForm>(key: Key, value: TaskForm[Key]) => onChange({ ...form, [key]: value });
 
@@ -46,8 +46,24 @@ export default function TaskFormModal({ mode, projectName, form, error, busy, cu
 
                         <label className="modalField">
                             <span>담당자</span>
-                            <input className="modalInput" value={form.assignee} onChange={(event) => update("assignee", event.target.value)} placeholder="이름" disabled={busy} />
-                            {currentUserName ? <button className="assignMeBtn" type="button" onClick={() => update("assignee", currentUserName)} disabled={busy}>나에게 배정</button> : null}
+                            <select className="modalInput" value={form.assigneeId ?? (form.assignee ? "legacy" : "")} disabled={busy}
+                                onChange={(event) => {
+                                    const member = members.find((item) => String(item.userId) === event.target.value);
+                                    onChange({ ...form, assigneeId: member?.userId ?? null, assignee: member?.displayName ?? "" });
+                                }}>
+                                <option value="">미배정</option>
+                                {form.assigneeId === null && form.assignee && <option value="legacy" disabled>{form.assignee} (기존 이름)</option>}
+                                {form.assigneeId !== null && !members.some((member) => member.userId === form.assigneeId) &&
+                                    <option value={form.assigneeId} disabled>{form.assignee || "기존 담당자"}</option>}
+                                {members.map((member) => <option key={member.userId} value={member.userId}>{member.displayName} ({member.email})</option>)}
+                            </select>
+                        </label>
+
+                        <label className="modalField">
+                            <span>우선순위</span>
+                            <select className="modalInput" value={form.priority} onChange={(event) => update("priority", event.target.value as TaskPriority)} disabled={busy}>
+                                {taskPriorities.map((priority) => <option key={priority} value={priority}>{priorityLabels[priority]}</option>)}
+                            </select>
                         </label>
                     </div>
 

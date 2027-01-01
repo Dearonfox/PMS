@@ -79,11 +79,14 @@ def _to_task_schema(task: TaskModel) -> Task:
             "title": task.title,
             "project_id": task.project_id,
             "status": task.status,
+            "priority": task.priority,
             "due": task.due,
             "assignee": task.assignee_name,
             "assignee_id": task.assignee_id,
             "description": task.description,
             "creator_id": task.creator_id,
+            "created_at": task.created_at,
+            "updated_at": task.updated_at,
         }
     )
 
@@ -383,6 +386,7 @@ def create_task(db: Session, payload: TaskCreate, creator_id: int | None = None)
         project_id=payload.project_id,
         title=payload.title,
         status=payload.status,
+        priority=payload.priority,
         due=payload.due,
         assignee_name=payload.assignee,
         assignee_id=payload.assignee_id,

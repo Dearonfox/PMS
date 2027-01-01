@@ -18,7 +18,9 @@ import type {
 export const emptyTaskForm = (status: TaskStatus): TaskForm => ({
     title: "",
     status,
+    priority: "normal",
     assignee: "",
+    assigneeId: null,
     due: "",
     description: "",
 });
@@ -41,7 +43,9 @@ export const formFromProject = (project: Project): ProjectForm => ({
 export const formFromTask = (task: Task): TaskForm => ({
     title: task.title,
     status: task.status,
+    priority: task.priority ?? "normal",
     assignee: task.assignee ?? "",
+    assigneeId: task.assigneeId ?? null,
     due: task.due ?? "",
     description: task.description ?? "",
 });
@@ -74,11 +78,14 @@ export const mapTask = (task: ApiTask): Task => ({
     title: task.title,
     projectId: task.project_id,
     status: task.status,
+    priority: task.priority ?? "normal",
     due: task.due,
     assignee: task.assignee,
     assigneeId: task.assignee_id,
     description: task.description,
     creatorId: task.creator_id,
+    createdAt: task.created_at,
+    updatedAt: task.updated_at,
 });
 
 export function parseDueDate(due?: string | null): Date | null {
