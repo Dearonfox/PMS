@@ -20,6 +20,7 @@ export const emptyTaskForm = (status: TaskStatus): TaskForm => ({
     status,
     priority: "normal",
     assignee: "",
+    assigneeId: null,
     due: "",
     description: "",
 });
@@ -44,6 +45,7 @@ export const formFromTask = (task: Task): TaskForm => ({
     status: task.status,
     priority: task.priority ?? "normal",
     assignee: task.assignee ?? "",
+    assigneeId: task.assigneeId ?? null,
     due: task.due ?? "",
     description: task.description ?? "",
 });

@@ -89,6 +89,7 @@ export type TaskForm = {
     status: TaskStatus;
     priority: TaskPriority;
     assignee: string;
+    assigneeId: number | null;
     due: string;
     description: string;
 };

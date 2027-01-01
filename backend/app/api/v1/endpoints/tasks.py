@@ -84,6 +84,16 @@ def get_task(
     return task
 
 
+def require_assignee(db: Session, project_id: int, assignee_id: int) -> User:
+    space_id = db_store.get_project_space_id(db, project_id)
+    assignee = db.get(User, assignee_id)
+    if space_id is None or assignee is None or not assignee.is_active or not db_store.has_space_role(
+        db, space_id, assignee_id, SPACE_READ_ROLES
+    ):
+        raise HTTPException(status_code=422, detail="Assignee must be an active member of the project space")
+    return assignee
+
+
 @router.post("", response_model=Task, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreate,
@@ -93,6 +103,9 @@ def create_task(
     if not db_store.has_project(db, payload.project_id):
         raise HTTPException(status_code=404, detail="Project not found")
     require_project_space_role(db, payload.project_id, current_user.id, SPACE_WRITE_ROLES)
+    if payload.assignee_id is not None:
+        assignee = require_assignee(db, payload.project_id, payload.assignee_id)
+        payload = payload.model_copy(update={"assignee": assignee.display_name})
     task = db_store.create_task(db, payload, creator_id=current_user.id)
     task_collaboration.add_activity(db, task.id, current_user.id, "created")
     if task.assignee_id is not None:
@@ -124,6 +137,17 @@ def update_task(
         require_project_space_role(db, payload.project_id, current_user.id, SPACE_WRITE_ROLES)
 
     previous = db_store.get_task(db, task_id)
+    if previous is None:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if "assignee_id" in payload.model_fields_set or (
+        payload.project_id is not None and payload.project_id != previous.project_id
+    ):
+        assignee_id = payload.assignee_id if "assignee_id" in payload.model_fields_set else previous.assignee_id
+        if assignee_id is not None:
+            assignee = require_assignee(db, payload.project_id or previous.project_id, assignee_id)
+            payload = payload.model_copy(update={"assignee": assignee.display_name})
+        elif "assignee_id" in payload.model_fields_set:
+            payload = payload.model_copy(update={"assignee": None})
     task = db_store.update_task(db, task_id, payload)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")

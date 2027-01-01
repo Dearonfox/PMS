@@ -154,6 +154,9 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   color: #4b5563;
 }
 .sbNavItem:hover, .sbProjectRow:hover { background: #e9eaee; color: var(--color-heading); }
+.sbFavoriteBtn { flex: 0 0 28px; align-self: center; min-height: 28px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); font-size: 17px; cursor: pointer; }
+.sbFavoriteBtn:hover, .sbFavoriteBtn:focus-visible { background: var(--color-surface); }
+.sbFavoriteBtn[aria-pressed="true"] { color: #92400e; }
 .sbNavItemActive, .sbProjectRowActive {
   border-color: #dfe3ff;
   background: var(--color-brand-soft);

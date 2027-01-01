@@ -39,6 +39,9 @@ test("공유 작업 로그인 복원, 목록 상태 변경, 새로고침", async
     await page.getByRole("button", { name: "이메일로 로그인" }).click();
     const detail = page.getByRole("complementary", { name: "작업 상세" });
     await expect(detail.getByRole("heading", { name: task.title })).toBeVisible();
+    const favorite = page.getByRole("button", { name: "공유 프로젝트 즐겨찾기" });
+    await favorite.click();
+    await expect(favorite).toHaveAttribute("aria-pressed", "true");
     await detail.getByRole("button", { name: "닫기" }).click();
     await page.getByRole("button", { name: "목록", exact: true }).click();
 
@@ -50,4 +53,7 @@ test("공유 작업 로그인 복원, 목록 상태 변경, 새로고침", async
     await page.reload();
     await expect(page.getByRole("button", { name: "목록", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(status).toHaveValue("Done");
+    await expect(favorite).toHaveAttribute("aria-pressed", "true");
+    await favorite.click();
+    await expect(favorite).toHaveAttribute("aria-pressed", "false");
 });

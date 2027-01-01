@@ -34,13 +34,6 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
     const [statusChangeError, setStatusChangeError] = useState<string | null>(null);
     const pendingStatusUpdates = useRef(new Set<number>());
 
-    const resolveAssigneeId = (assignee: string) => {
-        if (!user) return null;
-        const normalized = assignee.trim().toLowerCase();
-        if (!normalized) return null;
-        return normalized === user.display_name.trim().toLowerCase() || normalized === user.email.trim().toLowerCase() ? user.id : null;
-    };
-
     const openCreateModal = (status: TaskStatus = "Todo") => {
         if (!activeProject) return;
         setForm(emptyTaskForm(status));
@@ -79,7 +72,7 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
                 method: "POST", body: JSON.stringify({
                     title: form.title.trim(), project_id: activeProject.id, status: form.status,
                     priority: form.priority,
-                    assignee: form.assignee.trim() || null, assignee_id: resolveAssigneeId(form.assignee),
+                    assignee: form.assignee.trim() || null, assignee_id: form.assigneeId,
                     due: form.due.trim() || null, description: form.description.trim() || null,
                 }),
             });
@@ -105,7 +98,8 @@ export default function useTaskActions({ user, activeProject, canWriteTasks, tas
                 method: "PATCH", body: JSON.stringify({
                     title: editForm.title.trim(), project_id: editingTask.projectId, status: editForm.status,
                     priority: editForm.priority,
-                    assignee: editForm.assignee.trim() || null, assignee_id: resolveAssigneeId(editForm.assignee),
+                    ...(editForm.assigneeId !== (editingTask.assigneeId ?? null) || editForm.assignee !== (editingTask.assignee ?? "")
+                        ? { assignee_id: editForm.assigneeId } : {}),
                     due: editForm.due.trim() || null, description: editForm.description.trim() || null,
                 }),
             });

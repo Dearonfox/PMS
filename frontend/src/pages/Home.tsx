@@ -39,6 +39,18 @@ const allowedAssigneeFilters = new Set(["all", "me", "assigned", "unassigned"]);
 const allowedDueFilters = new Set(["all", "overdue", "soon", "later", "none"]);
 const allowedPriorityFilters = new Set(["all", "low", "normal", "high", "urgent"]);
 const allowedSorts = new Set(["default", "newest", "title", "due", "priority"]);
+const FAVORITES_KEY = "pms.project-favorites";
+
+function loadProjectFavorites(): Record<string, number[]> {
+    try {
+        const saved: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "{}");
+        if (typeof saved !== "object" || saved === null || Array.isArray(saved)) return {};
+        return Object.fromEntries(Object.entries(saved).filter(([, ids]) =>
+            Array.isArray(ids) && ids.every((id) => Number.isSafeInteger(id) && id > 0)));
+    } catch {
+        return {};
+    }
+}
 
 export default function Home({ user, onLogout }: Props) {
     const nav = useNavigate();
@@ -51,6 +63,24 @@ export default function Home({ user, onLogout }: Props) {
         loading, loadError, membersLoading, setMembersLoading, membersError, setMembersError,
     } = useWorkspaceData(user);
     const [viewMode, setViewMode] = useState<ViewMode>("home");
+    const [favorites, setFavorites] = useState(loadProjectFavorites);
+    const favoriteIds = new Set(user ? favorites[String(user.id)] : []);
+    const orderedProjects = [...projects].sort((a, b) =>
+        Number(favoriteIds.has(b.id)) - Number(favoriteIds.has(a.id)));
+
+    const toggleFavorite = (projectId: number) => {
+        if (!user) return;
+        const ids = new Set(favoriteIds);
+        if (ids.has(projectId)) ids.delete(projectId);
+        else ids.add(projectId);
+        const next = { ...favorites, [user.id]: [...ids] };
+        setFavorites(next);
+        try {
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+        } catch {
+            showToast("이 브라우저에 즐겨찾기를 저장하지 못했습니다.", "error");
+        }
+    };
     const showProjectList = viewMode === "home" && searchParams.get("layout") === "list";
     const query = searchParams.get("q") ?? "";
     const filters: TaskFilters = {
@@ -334,7 +364,7 @@ export default function Home({ user, onLogout }: Props) {
                     ) : null}
                 </div>
                 <div className="sbProjects">
-                    {projects.map((project) => (
+                    {orderedProjects.map((project) => (
                         <div key={project.id} className="sbProjectRow">
                             <button
                                 className={`sbProjectItem ${project.id === activeProject?.id ? "sbProjectItemActive" : ""}`}
@@ -346,6 +376,18 @@ export default function Home({ user, onLogout }: Props) {
                                 <span className="sbEmoji">{project.emoji ?? "[ ]"}</span>
                                 <span className="sbProjectName">{project.name}</span>
                             </button>
+                            {user && (
+                                <button
+                                    className="sbFavoriteBtn"
+                                    type="button"
+                                    aria-label={`${project.name} 즐겨찾기`}
+                                    aria-pressed={favoriteIds.has(project.id)}
+                                    title={favoriteIds.has(project.id) ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+                                    onClick={() => toggleFavorite(project.id)}
+                                >
+                                    <span aria-hidden="true">{favoriteIds.has(project.id) ? "★" : "☆"}</span>
+                                </button>
+                            )}
                             {canManageProjects ? (
                                 <div className="sbProjectActions">
                                     <button
@@ -807,7 +849,7 @@ export default function Home({ user, onLogout }: Props) {
                     form={form}
                     error={createError}
                     busy={isCreating}
-                    currentUserName={user?.display_name}
+                    members={spaceMembers.filter((member) => member.spaceId === activeProject?.spaceId)}
                     onChange={setForm}
                     onClose={closeCreateModal}
                     onSubmit={handleCreateTask}
@@ -821,7 +863,7 @@ export default function Home({ user, onLogout }: Props) {
                     form={editForm}
                     error={editError}
                     busy={isUpdating}
-                    currentUserName={user?.display_name}
+                    members={spaceMembers.filter((member) => member.spaceId === projects.find((project) => project.id === editingTask.projectId)?.spaceId)}
                     onChange={setEditForm}
                     onClose={closeEditModal}
                     onSubmit={handleUpdateTask}

@@ -37,7 +37,7 @@ export default function useWorkspaceView(params: Params) {
         const normalizedUserDisplayName = user?.display_name.trim().toLowerCase() ?? null;
         const normalizedUserEmail = user?.email.trim().toLowerCase() ?? null;
         const isTaskAssignedToCurrentUser = (task: Task) => {
-            if (backendUserId !== null && task.assigneeId === backendUserId) return true;
+            if (task.assigneeId != null) return task.assigneeId === backendUserId;
             const normalizedAssignee = task.assignee?.trim().toLowerCase();
             return Boolean(normalizedAssignee && (normalizedAssignee === normalizedUserDisplayName || normalizedAssignee === normalizedUserEmail));
         };

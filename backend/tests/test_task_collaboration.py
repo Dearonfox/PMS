@@ -24,6 +24,7 @@ def test_task_comments_activity_and_permissions():
         owner_token, owner = signup("owner")
         member_token, member = signup("member")
         viewer_token, viewer = signup("viewer")
+        _, outsider = signup("outsider")
         owner_headers = {"Authorization": f"Bearer {owner_token}"}
         member_headers = {"Authorization": f"Bearer {member_token}"}
         viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
@@ -83,6 +84,11 @@ def test_task_comments_activity_and_permissions():
             headers=owner_headers,
         )
         assert updated.status_code == 200
+        assert updated.json()["assignee_id"] == member["id"]
+        assert updated.json()["assignee"] == member["display_name"]
+        assert client.patch(
+            f"/api/v1/tasks/{task['id']}", json={"assignee_id": outsider["id"]}, headers=owner_headers,
+        ).status_code == 422
 
         timeline = client.get(f"/api/v1/tasks/{task['id']}/timeline", headers=viewer_headers).json()
         assert [activity["action"] for activity in timeline["activities"]] == ["created", "updated", "updated", "updated", "updated", "updated"]
@@ -100,6 +106,8 @@ def test_task_comments_activity_and_permissions():
         assignment = member_notifications["items"][0]
         assert assignment["kind"] == "assigned"
         assert assignment["task_id"] == task["id"]
+        assigned_tasks = client.get(f"/api/v1/tasks?space_id={space['id']}", headers=member_headers).json()
+        assert any(row["id"] == task["id"] and row["assignee_id"] == member["id"] for row in assigned_tasks)
         assert client.patch(f"/api/v1/notifications/{assignment['id']}/read", headers=owner_headers).status_code == 404
         assert client.patch(f"/api/v1/notifications/{assignment['id']}/read", headers=member_headers).json()["read_at"] is not None
         assert client.post("/api/v1/notifications/read-all", headers=owner_headers).status_code == 200
